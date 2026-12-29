@@ -1,6 +1,18 @@
 # FDE Desk · Copiloto de atendimento em tempo real
 
+**[Testar a demonstração online](https://alisonasato.github.io/fde-desk/)** · [Simular um reenvio de webhook](https://alisonasato.github.io/fde-desk/?conversa=ATD-98412) · [Ver um caso de revisão financeira](https://alisonasato.github.io/fde-desk/?conversa=ATD-98410)
+
 Quando um cliente pergunta “Qual campo eu preciso corrigir?”, o código do erro pode estar várias mensagens atrás. O FDE Desk recupera esse contexto, busca uma orientação no manual e mostra ao atendente uma sugestão com a fonte. O atendente revisa a mensagem e decide o que enviar.
+
+## Experimente no navegador
+
+1. Na conversa do Rafael, selecione **Qual campo eu preciso corrigir?** e envie a mensagem.
+2. Em **Atendente**, confira a sugestão e abra a seção 4.3 do manual. Clique em **Usar resposta**, edite e envie. Confira a mensagem na tela do cliente.
+3. No menu de cenários, selecione **Reenvio de webhook**. Compare o resultado de aprovar com o caso **ERP indisponível**. Use **Reiniciar** para restaurar os exemplos.
+
+O [site público](https://alisonasato.github.io/fde-desk/) funciona sem conta, instalação ou chave. A busca textual e as sugestões são locais. Os dados de teste ficam no armazenamento do navegador e são compartilhados entre as abas desse mesmo perfil. Use somente informações fictícias. Veja [como a versão pública é construída](pages/README.md).
+
+## Versão completa com Docker
 
 **Case 02 · Portfólio de Forward Deployed Engineering**
 
@@ -8,7 +20,7 @@ FastAPI · PostgreSQL 17 · pgvector · Gemini · Docker Compose
 
 ![Demonstração do FDE Desk com o cliente à esquerda, o atendimento ao centro e o copiloto à direita](demo.png)
 
-### Testar em um minuto
+### Executar localmente
 
 Com Docker e Git instalados, execute os comandos abaixo. A demonstração começa em modo local sem credenciais. Para usar o Gemini, siga a [configuração do provedor](#2-sugestões-automáticas-com-gemini).
 
