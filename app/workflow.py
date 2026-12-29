@@ -6,17 +6,26 @@ from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 
 from . import chat, rag
-from .ai import MONEY, ProviderError, mask, normalize
+from .ai import ProviderError, financial, mask, normalize
 from .db import RETRY_RULE, TENANT, audit, db
+
+
+# A negação só vale quando se refere ao reenvio. "Não chegou, podem reenviar?" é um pedido.
+RETRY = r"(?:reenvi|reprocess|retentativ|retry)\w*"
+NEGATED_RETRY = re.compile(
+    r"\b(?:nao|nunca|sem|evit\w*|cancel\w*)\s+"
+    r"(?:(?:quero|queremos|desejo|gostaria|preciso|precisa|precisamos|deve\w*|pode\w*|vamos|"
+    r"faca\w*|fazer|faz|e|para|que|se|o|a|de|um|mais|novo)\s+){0,4}" + RETRY
+)
 
 
 def route(message):
     m = normalize(message)
-    if MONEY.search(m):
+    if financial(m):
         return "revisao_financeira"
     if (re.search(r"\bwebhooks?\b", m)
-            and re.search(r"\b(reenvi\w*|reprocess\w*|retentativ\w*|retry)\b", m)
-            and not re.search(r"\b(nunca|evit\w*|cancel\w*|sem reenvi\w*|nao (?!chegou|recebi|aparece|responde))", m)):
+            and re.search(r"\b" + RETRY, m)
+            and not NEGATED_RETRY.search(m)):
         return "reprocessamento_webhook"
     return "consulta_documental"
 

@@ -20,11 +20,18 @@ PRIVATE = re.compile(
     r"(?<!\d)(?:\+?55\s*)?\(?\d{2}\)?[\s.-]*9?\d{4}[\s.-]?\d{4}(?!\d)|"
     r"\bsk-[A-Za-z0-9_-]{12,}\b|Bearer\s+\S+|\b(?:AIza|AQ\.)[A-Za-z0-9_-]{20,}", re.I,
 )
+CARD = re.compile(r"(?<!\d)[3-6](?:[ -]?\d){12,18}(?!\d)")
+# Um número sem pontuação logo após um destes rótulos é um identificador técnico.
+LABEL = re.compile(r"(?:\bpedido|\border(?:_id)?|\btimestamp|\bevento|\bprotocolo)[\s\"':=#]*$", re.I)
 STOP = set("a as o os de do da dos das um uma que se em com para no na por e eu como e ao "
            "meu minha este esse esta isso podem pode posso preciso favor qual foi mais tem me "
            "erro codigo http falha fazer pode pelo pela sobre".split())
-MONEY = re.compile(r"\b(?:credit\w*|reembols\w*|estorn\w*|financeir\w*|contrat\w*|praz\w*|"
-                   r"multas?|sla|descont\w*|fatur\w*|pagament\w*|cobranc\w*|refund\w*|ressarci\w*)\b")
+MONEY = re.compile(r"\b(?:credit\w*|reembols\w*|estorn\w*|financeir\w*|contrat\w*|"
+                   r"multas?|sla|descont\w*|fatur\w*|cobranc\w*|refund\w*|ressarci\w*)\b")
+# Ambíguas: "webhook de pagamento" é suporte técnico, "prazo de pagamento" não.
+DEADLINE = re.compile(r"\bpraz\w*\b")
+PAYMENT = re.compile(r"\bpagament\w*\b")
+TECHNICAL = re.compile(r"\b(?:webhooks?|err_\d+)\b")
 PROMPT = """Você é um copiloto de suporte técnico em português brasileiro.
 Responda à pergunta mais recente. Use o histórico em ordem cronológica para entender
 referências como "esse erro" e evite pedir informações já fornecidas. Não misture assuntos.
@@ -42,8 +49,49 @@ no campo chunk_ids. Para retentativas de webhook, use a seção 4.2 se aplicáve
 Quando faltar evidência direta, defina supported=false, use chunk_ids vazio e se abstenha."""
 
 
+def check_digits(number):
+    """Confere os dígitos verificadores de um CPF (11) ou CNPJ (14) sem pontuação."""
+    size = len(number)
+    if size not in (11, 14) or len(set(number)) == 1:
+        return False
+    for end in (size - 2, size - 1):
+        weights = range(end + 1, 1, -1) if size == 11 else [(end - 1 - i) % 8 + 2 for i in range(end)]
+        rest = sum(int(d) * w for d, w in zip(number[:end], weights)) % 11
+        if int(number[end]) != (0 if rest < 2 else 11 - rest):
+            return False
+    return True
+
+
+def luhn(number):
+    total = 0
+    for index, digit in enumerate(reversed(number)):
+        value = int(digit) * (2 if index % 2 else 1)
+        total += value - 9 if value > 9 else value
+    return total % 10 == 0
+
+
 def mask(text):
-    return PRIVATE.sub("[DADO_REMOVIDO]", text)
+    def card(match):
+        return "[DADO_REMOVIDO]" if luhn(re.sub(r"\D", "", match[0])) else match[0]
+
+    def private(match):
+        found = match[0]
+        if found.isdigit() and LABEL.search(match.string[:match.start()]) and not check_digits(found):
+            return found
+        return "[DADO_REMOVIDO]"
+
+    return PRIVATE.sub(private, CARD.sub(card, text))
+
+
+def financial(question, draft=None):
+    """Indica tema comercial na pergunta ou, se informada, na resposta gerada para ela."""
+    q = normalize(question)
+    technical = TECHNICAL.search(q)
+    text = q if draft is None else normalize(draft)
+    if MONEY.search(text) or (PAYMENT.search(text) and not technical):
+        return True
+    # Na resposta, qualquer menção a prazo continua bloqueada para não prometer datas.
+    return bool(DEADLINE.search(text) and (draft is not None or not technical))
 
 
 def normalize(text):

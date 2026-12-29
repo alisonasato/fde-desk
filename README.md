@@ -113,7 +113,7 @@ Em **Base de conhecimento**, cadastre uma seção por vez com ID único, texto d
 - O início é inclusivo e o fim é exclusivo, conforme a data do PostgreSQL. Trechos inativos, vencidos ou futuros ficam fora da busca.
 - Os quatro trechos iniciais estão protegidos contra edição pela API. Os nomes de arquivos PDF são referências de exemplo. Esta versão recebe **texto**, sem extração automática de PDFs.
 - O Gemini usa `gemini-embedding-2` e a opção OpenAI usa `text-embedding-3-small`. Ambos geram vetores com 1.536 dimensões. O cache é separado por cliente, trecho, revisão e modelo. Trocar de provedor não mistura vetores.
-- O mascaramento por padrões cobre exemplos de e-mail, CPF, CNPJ, telefone e alguns segredos. Nomes, endereços e outros dados podem passar. Revise os textos antes de enviá-los. A opção `store=False` da Responses API não é uma garantia de retenção zero.
+- O mascaramento por padrões cobre exemplos de e-mail, CPF, CNPJ, telefone, cartão e alguns segredos. Números sem pontuação após rótulos como “pedido” ou “timestamp” são preservados, exceto CPF, CNPJ e cartões com dígitos válidos. Nomes, endereços e outros dados podem passar. Revise os textos antes de enviá-los. A opção `store=False` da Responses API não é uma garantia de retenção zero.
 
 ## 4. Exemplo de integração por PowerShell
 

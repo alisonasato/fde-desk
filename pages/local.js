@@ -9,11 +9,27 @@ window.FDE=(()=>{
   const normal=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const stop=new Set('as os de do da dos das um uma que se em com para no na por eu como ao meu minha este esse esta essa isso podem pode posso preciso favor qual foi mais tem me erro codigo http falha fazer pelo pela sobre voce voces tenho quero consigo gostaria onde consigo qual devo consigo como antes depois'.split(' '));
   const terms=text=>(normal(text).match(/[a-z0-9_]+/g)||[]).filter(t=>t.length>1&&!stop.has(t));
+  // Mesmas regras de mascaramento de app/ai.py.
+  const secret=/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?<!\d)(?:\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)|(?<!\d)(?:\+?55\s*)?\(?\d{2}\)?[\s.-]*9?\d{4}[\s.-]?\d{4}(?!\d)|(?:AIza|sk-|Bearer\s+)[\w-]{15,}/gi;
+  const label=/(?:\bpedido|\border(?:_id)?|\btimestamp|\bevento|\bprotocolo)[\s"':=#]*$/i;
+  function checkDigits(n){
+    const size=n.length;
+    if((size!==11&&size!==14)||new Set(n).size===1)return false;
+    return [size-2,size-1].every(end=>{
+      let sum=0;
+      for(let i=0;i<end;i++)sum+=n[i]*(size===11?end+1-i:(end-1-i)%8+2);
+      return +n[end]===(sum%11<2?0:11-sum%11);
+    });
+  }
+  const luhn=n=>[...n].reverse().reduce((sum,d,i)=>{const v=d*(i%2?2:1);return sum+(v>9?v-9:v);},0)%10===0;
   const clean=text=>String(text||'').trim()
-    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?55\s*)?\(?\d{2}\)?[\s.-]*9?\d{4}[\s.-]?\d{4}|(?:AIza|sk-|Bearer\s+)[\w-]{15,}/gi,'[DADO_REMOVIDO]');
+    .replace(/(?<!\d)[3-6](?:[ -]?\d){12,18}(?!\d)/g,m=>luhn(m.replace(/\D/g,''))?'[DADO_REMOVIDO]':m)
+    .replace(secret,(m,at,all)=>/^\d+$/.test(m)&&label.test(all.slice(0,at))&&!checkDigits(m)?m:'[DADO_REMOVIDO]');
   const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,12);
   const eligible=c=>c.active&&c.effective_date<=now().slice(0,10)&&(!c.expires_at||c.expires_at>now().slice(0,10));
-  const finance=/\b(credit|contrat|cobranc|financeir|descont|estorn|reembols|pagament|fatur|multa|prazo|sla\b)/;
+  const money=/\b(credit|contrat|cobranc|financeir|descont|estorn|reembols|fatur|multa|refund|ressarci|sla\b)/;
+  const financial=q=>money.test(q)||(/\b(pagament|praz)/.test(q)&&!/\b(webhooks?|err_\d+)\b/.test(q));
+  const negatedRetry=/\b(?:nao|nunca|sem|evit\w*|cancel\w*)\s+(?:(?:quero|queremos|desejo|gostaria|preciso|precisa|precisamos|deve\w*|pode\w*|vamos|faca\w*|fazer|faz|e|para|que|se|o|a|de|um|mais|novo)\s+){0,4}(?:reenvi|reprocess|retentativ|retry)/;
   function counts(words){
     const map=new Map();
     words.forEach(w=>map.set(w,(map.get(w)||0)+1));
@@ -87,16 +103,16 @@ window.FDE=(()=>{
     const history=all.slice(Math.max(0,pos-12),pos);
     const question=all[pos].body, q=normal(question);
     const name=t.customer_name.split(' ')[0];
-    const source=finance.test(q)?null:rank(state,question,history);
+    const source=financial(q)?null:rank(state,question,history);
     const code=source?.chunk_id;
     t.status=source?'answered':'abstained';
-    t.intent=finance.test(q)?'revisao_financeira':'consulta_documental';
+    t.intent=financial(q)?'revisao_financeira':'consulta_documental';
     t.citations=source?[source]:[];
     t.draft_response=source?.content||'Sem evidência suficiente para orientar. Encaminhe para revisão.';
     t.diagnosis=source?'Orientação baseada no manual vigente.':'Revisão humana necessária.';
     t.proposed_action=null;t.receipt=null;
     t.context_size=history.length;t.suggestion_version++;
-    const retry=/\b(reenvi|retry|reprocess|retentativ|tentar de novo)/.test(q)&&!/\b(nao |sem |evitar )reenvi/.test(q);
+    const retry=/\b(reenvi|retry|reprocess|retentativ|tentar de novo)/.test(q)&&!negatedRetry.test(q);
     if(code==='chk_109'&&retry){
       t.intent='reprocessamento_webhook';
       delivery(t,state.events.find(e=>e.id===t.event_id));
@@ -111,7 +127,7 @@ window.FDE=(()=>{
     }else if(source){
       t.suggested_reply=source.content.slice(0,2300);
     }else{
-      t.suggested_reply=finance.test(q)
+      t.suggested_reply=financial(q)
         ?`${name}, preciso confirmar essa condição com a equipe financeira. Posso encaminhar a solicitação para análise?`
         :`${name}, preciso conferir essa informação com a equipe. Você pode detalhar o que aconteceu e informar a mensagem de erro, se houver?`;
     }
