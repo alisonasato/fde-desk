@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Validar regras de triagem
+        run: node triagem/teste.mjs
       - name: Subir banco e API
         run: docker compose up -d --build --wait
       - name: Rodar testes em modo local

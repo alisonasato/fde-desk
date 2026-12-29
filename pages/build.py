@@ -8,6 +8,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 APP = HERE.parent / "app"
 UI = APP / "static"
+sys.path.insert(0, str(HERE.parent))
+from app.incidents import incident_view
 REPO = "https://github.com/alisonasato/fde-desk"
 
 
@@ -47,12 +49,13 @@ def build(target):
     for name in ["index.html", "guide.css", "guide.js", "local.js"]:
         shutil.copyfile(HERE / name, (target if name.endswith(".html") else assets) / name)
     put(target / ".nojekyll", "")
+    put(target / "incidentes.html", incident_view())
     seed = {"examples": constant("chat.py", "EXAMPLES"), "sources": constant("db.py", "SEED")}
     put(assets / "examples.js", "window.FDE_EXAMPLES=" + json.dumps(seed, ensure_ascii=False) + ";\n")
     for name in ["style.css", "cliente.css"]:
         put(assets / name, read(name).replace("url('static/", "url('./"))
     for src, dest in [("index.html", "atendente.html"), ("cliente.html", "cliente.html")]:
-        html = read(src).replace('href="/cliente"', 'href="cliente.html"')
+        html = read(src).replace('src="/incidentes"', 'src="incidentes.html"').replace('href="/cliente"', 'href="cliente.html"')
         html = html.replace('href="/"', 'href="atendente.html"').replace('href="/demo"', 'href="./"')
         html = html.replace('href="/docs"', 'href="' + REPO + '"').replace("Documentação da API", "Código no GitHub")
         html = html.replace('aria-label="API em nova aba"', 'aria-label="Código no GitHub"')

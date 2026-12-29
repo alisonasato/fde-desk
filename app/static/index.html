@@ -14,19 +14,37 @@
 <nav id="rail" aria-label="Navegação">
   <button class="logo" data-view="desk" aria-label="FDE Desk" title="FDE Desk"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="m2 11 18-9 18 9-18 9z"/><path fill="#8eacff" d="M2 16l18 9 18-9v7l-18 9L2 23z"/><path fill="#547bff" d="m2 27 18 9 18-9v4l-18 9-18-9z"/></svg></button>
   <button data-view="desk" aria-label="Conversas" title="Conversas" aria-current="page" data-icon="MessagesSquare"></button>
+  <button data-view="incidents" title="Incidentes" aria-label="Incidentes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3zm0 7v4m0 3v.2"/></svg></button>
+  <button data-view="overview" aria-label="Indicadores" title="Indicadores"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg></button>
   <button data-view="history" aria-label="Histórico" title="Histórico de chamados" data-icon="History"></button>
   <button data-view="docs" aria-label="Base de conhecimento" title="Base de conhecimento" data-icon="BookOpen"></button>
   <div class="space"></div>
   <a href="/docs" class="apiLink" target="_blank" rel="noopener" aria-label="API em nova aba" title="Documentação da API" data-icon="CodeXml"></a>
   <button data-action="about" aria-label="Sobre o ambiente" title="Sobre o ambiente" data-icon="CircleHelp"></button>
+  <button hidden id="logout" title="Sair" aria-label="Sair" data-action="logout"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3H3v18h7m-1-9h12m-6-6 6 6-6 6"/></svg></button>
   <button class="profile" title="Luiza · Atendente local" data-action="about" aria-label="Luiza, atendente local"><span class="avatar pic face8"></span></button>
 </nav>
 <main id="app">
+  <iframe class="page" id="incidents" src="/incidentes" title="Incidentes e auditoria" hidden></iframe>
+  <section class="page scroll" hidden id="overview">
+    <div class="report">
+      <header><div><p>FDE Desk / Atendimento</p><h1>Visão geral</h1></div>
+        <button class="btn" data-action="refreshReport" data-icon="RefreshCw" aria-label="Atualizar indicadores" title="Atualizar indicadores"></button>
+      </header>
+      <div id="metrics"></div>
+      <section class="balance"><h2>Situação da fila</h2><div id="distribution"></div></section>
+      <section class="waiting"><h2>Aguardando resposta</h2><p>Mensagens de clientes, das mais antigas às mais recentes</p><div id="pending"></div></section>
+    </div>
+  </section>
   <div class="page" id="desk" data-mobile="thread">
     <aside id="inbox" aria-label="Fila de atendimento">
       <div class="inboxHeading"><h1>Conversas</h1><button class="square primary" data-action="new" id="new" title="Novo atendimento" aria-label="Novo atendimento" data-icon="Plus"></button></div>
       <label class="search"><span data-icon="Search"></span><input type="search" id="find" aria-label="Buscar conversas" placeholder="Buscar conversas" autocomplete="off"></label>
       <div class="tabs"><button id="activeTab" data-filter="open" aria-pressed="true">Abertas <span id="openCount"></span></button><button data-filter="done" aria-pressed="false">Resolvidas <span id="doneCount"></span></button></div>
+      <div class="sorting">
+        <select id="subset" aria-label="Filtrar conversas"><option value="all">Todas</option><option value="unread">Não lidas</option><option value="waiting">Sem resposta</option><option value="sent">Respondidas</option></select>
+        <select id="order" aria-label="Ordenar conversas"><option value="recent">Recentes</option><option value="old">Antigas</option><option value="name">Nome A–Z</option></select>
+      </div>
       <div id="list" class="scroll"><p class="quiet">Carregando conversas…</p></div>
       <div class="queueFoot"><button data-action="about"><i class="dot"></i><span id="provider">Modo local</span></button><button class="bare" aria-label="Atualizar conversas" title="Atualizar conversas" data-action="reload" data-icon="RefreshCw"></button></div>
     </aside>
@@ -45,6 +63,7 @@
         <button data-action="detail"><span data-icon="Ticket"></span>Detalhes do chamado</button>
         <button data-action="reload"><span data-icon="RefreshCw"></span>Atualizar conversa</button>
       </div>
+      <div class="caseLink"><span id="linkedCase">Triagem de suporte</span><button class="link" data-action="incident">Abrir incidente →</button></div>
       <div class="scroll" id="stream" role="log" aria-label="Mensagens da conversa" aria-live="polite"></div>
       <button id="peek" data-action="copilot" hidden></button>
       <form id="composer">
@@ -104,7 +123,15 @@
 </dialog>
 <dialog id="inspect"><header><h2></h2><button data-close class="bare" aria-label="Fechar" data-icon="X"></button></header><div id="details"></div></dialog>
 <dialog id="confirm"><h2 id="dialog-title"></h2><p id="dialog-text"></p><form method="dialog" class="buttons"><button class="btn" value="cancel">Cancelar</button><button value="ok" class="btn primary" id="confirm-ok">Confirmar</button></form></dialog>
-<dialog id="auth"><h2>Token local da aplicação</h2><form id="login" class="fields"><label>APP_TOKEN<input type="password" required id="token" autocomplete="off"></label><p class="sub">Use o token local definido no .env. Não use a chave do Gemini nem a da OpenAI neste campo.</p><button class="btn primary">Entrar</button></form></dialog>
+<dialog id="auth" aria-labelledby="accessTitle">
+  <img src="/static/brand.svg" width="42" height="42" alt="">
+  <h2 id="accessTitle">Entrar no FDE Desk</h2>
+  <form id="login" class="fields">
+    <label>Código de acesso<input type="password" required id="token" autocomplete="current-password"></label>
+    <p class="sub">Use o APP_TOKEN definido no arquivo .env do servidor.</p>
+    <p role="alert" id="loginError"></p>
+    <button class="btn primary">Entrar</button>
+  </form></dialog>
 <button id="another" hidden></button>
 <div id="notice" role="status"></div>
 </body></html>

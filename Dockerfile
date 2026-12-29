@@ -4,6 +4,7 @@ WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && pip check
 COPY app/ app/
+COPY triagem/interface.html triagem/motor.mjs triagem/
 COPY tests/ tests/
 USER 10001:10001
 EXPOSE 8000

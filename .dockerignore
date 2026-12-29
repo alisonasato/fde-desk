@@ -8,3 +8,8 @@
 **/*.pyc
 **/.env*
 **/.pytest_cache/
+
+!triagem/
+triagem/*
+!triagem/interface.html
+!triagem/motor.mjs

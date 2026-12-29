@@ -4,6 +4,8 @@
 
 A página inicial abre as telas de cliente e atendente para a mesma conversa. O menu superior alterna entre seis situações fictícias. Uma mensagem do cliente atualiza a sugestão do atendente, que pode editar a resposta, consultar a fonte ou encaminhar o caso para revisão.
 
+Em **Atendente**, use **Abrir incidente** para revisar o relato do cliente. A central compartilha o identificador da conversa e permite devolver a resolução como rascunho. A aba **Auditoria** exporta os eventos visíveis. **Reiniciar** limpa também a chave local `fde-desk:incidentes:v1`. Os perfis são simulados.
+
 ## O que roda no navegador
 
 - O gerador reutiliza HTML, CSS, ícones, retratos e controles de `app/static`. Os exemplos e o manual saem das constantes públicas de `app/chat.py` e `app/db.py`. O gerador usa a árvore sintática do Python para ler os exemplos sem importar a aplicação.

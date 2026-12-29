@@ -46,9 +46,9 @@ function notify(text,error=false){
   const dialog=$('dialog[open]');(dialog||document.body).append(el);
   timer=setTimeout(()=>el.className='',error?6500:2700);
 }
-async function api(url,body,method){
+async function api(url,body,method,key=sessionToken){
   const headers={'Content-Type':'application/json'};
-  if(sessionToken)headers['X-App-Token']=sessionToken;
+  if(key)headers['X-App-Token']=key;
   const response=await fetch(url,{method:method||(body?'POST':'GET'),headers,body:body?JSON.stringify(body):undefined});
   const data=await response.json().catch(()=>({}));
   if(response.status===401){sessionToken='';if(!$('#auth').open)$('#auth').showModal();}
@@ -72,7 +72,21 @@ async function system(){
   each('.hint',x=>x.textContent='Use dados fictícios. '+(health.provider!=='local'?'A pergunta, o histórico recente e trechos da base serão enviados ao serviço '+providerName()+'. Pode haver custo.':'O atendimento e o ERP são simulados neste computador.'));
   if(health.token_required&&!sessionToken&&!$('#auth').open)$('#auth').showModal();
 }
+const incidentFrame=$('#incidents');
+const incidents=()=>incidentFrame.contentWindow.triagem;
+function caseStatus(){
+  const linked=incidents()?.buscar(ticket?.ticket_id);
+  $('#linkedCase').textContent=linked?linked.id+' · '+linked.estado:'Triagem de suporte';
+  $('[data-action="incident"]').textContent=linked?'Ver incidente →':'Abrir incidente →';
+}
+window.addEventListener('triagem-atualizada',caseStatus);
+window.voltarAoAtendimento=(id,resumo)=>run(async()=>{
+  if(!rows.some(r=>r.ticket_id===id))throw Error('Conversa indisponível.');
+  await openTicket(id);
+  if(resumo&&!ticket.resolved)await insert(resumo.slice(0,2500),true);
+});
 function setPage(id){
+  if(parent!==window&&window.FDE)parent.areaAtendente?.(id);
   each('.page',el=>el.hidden=el.id!==id);
   each('#rail button[data-view]:not(.logo)',el=>{
     if(el.dataset.view===id)el.setAttribute('aria-current','page');
@@ -81,22 +95,60 @@ function setPage(id){
 }
 function showPage(id){
   setPage(id);
+  if(id==='incidents')incidents()?.mostrar();
+  if(id==='overview'){report();return updateList();}
   if(id==='history')return historyPage();
   if(id==='docs')return library();
   if(id==='desk')desk.dataset.mobile=ticket?'thread':'inbox';
 }
+const byAge=(a,b)=>new Date(a.updated)-new Date(b.updated);
+const normalized=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function report(){
+  const open=rows.filter(r=>!r.resolved);
+  const waiting=open.filter(r=>r.kind==='customer').sort(byAge);
+  const done=rows.length-open.length;
+  const metrics=[
+    ['Abertas',open.length,'open','all'],
+    ['Sem resposta',waiting.length,'open','waiting'],
+    ['Não lidas',open.filter(r=>r.unread).length,'open','unread'],
+    ['Resolvidas',done,'done','all']
+  ];
+  $('#metrics').innerHTML=metrics.map(([label,count,state,subset])=>
+    `<button data-queue="${state}" data-subset="${subset}"><span>${label}</span><strong>${count}</strong></button>`).join('');
+  const groups=[['Sem resposta',waiting.length],['Respondidas em aberto',open.length-waiting.length],['Resolvidas',done]];
+  $('#distribution').innerHTML=groups.map(([label,n])=>
+    `<div><span>${label}</span><progress aria-label="${label}" value="${n}" max="${rows.length||1}"></progress><b>${n}</b></div>`).join('');
+  $('#pending').innerHTML=waiting.map(r=>
+    `<button data-open="${esc(r.ticket_id)}">${avatar(r)}<span><b>${esc(person(r))}</b><small>${esc(r.preview)}</small></span><time>${when(r.updated)}</time></button>`
+  ).join('')||'<p>Nenhuma conversa aguarda resposta.</p>';
+}
+function resetSearch(){
+  $('#find').value='';
+  $('#subset').value='all';
+}
 function list(){
+  if(!$('#overview').hidden)report();
   const total=rows.filter(r=>!r.resolved).length;
   $('#openCount').textContent=total;$('#doneCount').textContent=rows.length-total;
   each('[data-filter]',b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
-  const term=$('#find').value.trim().toLowerCase();
-  const matches=rows.filter(r=>r.resolved===(filter==='done')&&[person(r),r.company,r.ticket_id,r.preview].join(' ').toLowerCase().includes(term));
+  const term=normalized($('#find').value.trim());
+  const subset=$('#subset').value,order=$('#order').value;
+  const matches=rows.filter(r=>{
+    if(Boolean(r.resolved)!==(filter==='done'))return false;
+    if(subset==='unread'&&!r.unread)return false;
+    if(subset==='waiting'&&r.kind!=='customer')return false;
+    if(subset==='sent'&&r.kind!=='reply')return false;
+    return normalized([person(r),r.company,r.ticket_id,r.preview].join(' ')).includes(term);
+  });
+  if(order==='old')matches.sort(byAge);
+  if(order==='name')matches.sort((a,b)=>person(a).localeCompare(person(b),'pt-BR'));
+  const constrained=term||subset!=='all';
   $('#list').innerHTML=matches.map(r=>`<button class="entry ${r.unread?'unread':''}" data-open="${esc(r.ticket_id)}" aria-pressed="${ticket?.ticket_id===r.ticket_id}">
     ${avatar(r)}
     <span class="entrytext"><span class="who"><b>${esc(person(r))}</b><time>${sameDay(r.updated)?time(r.updated):dateStr(r.updated)}</time></span>
     <span class="snippet">${r.kind==='reply'?'Você · ':''}${esc(r.preview)}</span></span>
     ${r.unread?'<span class="unreadDot" aria-label="Não lida"></span>':''}
-  </button>`).join('')||`<div class="empty">${icon('Inbox',27)}<b>${term?'Nenhum resultado':filter==='done'?'Nenhuma conversa resolvida':'Fila em dia'}</b>${term?'<button class="link" data-action="clearsearch">Limpar busca</button>':''}</div>`;
+  </button>`).join('')||`<div class="empty">${icon('Inbox',27)}<b>${constrained?'Nenhum resultado':filter==='done'?'Nenhuma conversa resolvida':'Fila em dia'}</b>${constrained?'<button class="link" data-action="clearsearch">Limpar filtros</button>':''}</div>`;
 }
 async function updateList(){
   rows=await api('/v1/conversations');list();
@@ -107,6 +159,7 @@ function showTicket(t,options={}){
   if(changed){kind='reply';$('#result').scrollTop=0;}
   ticket=t;
   sessionStorage.setItem('active-conversation',t.ticket_id);
+  caseStatus();
   const id=esc(t.ticket_id);
   $('#customerLink').href='/cliente?conversa='+encodeURIComponent(t.ticket_id);
   $('#sideBySide').href='/demo?conversa='+encodeURIComponent(t.ticket_id);
@@ -433,6 +486,19 @@ async function index(){
 
 
 const actions={
+  refreshReport:updateList,
+  incident(){
+    if(!ticket||!incidents())throw Error('Aguarde a central de incidentes carregar.');
+    const texto=ticket.messages.filter(m=>m.kind==='customer').map(m=>m.body).join('\n').slice(-4000);
+    setPage('incidents');
+    incidents().abrir({origem:ticket.ticket_id,empresa:ticket.company,texto});
+  },
+  async logout(){
+    await api('/v1/session/logout',{});
+    stopLive?.();
+    sessionStorage.removeItem('active-conversation');
+    location.replace('/');
+  },
   async copy(){await navigator.clipboard.writeText(ticket.suggested_reply);notify('Resposta copiada.');},
   async reload(){await updateList();if(ticket)showTicket(await api(path()),{reload:true});await system();notify('Conversas atualizadas.');},
   new(){ $('#request').reset();prepare();$('#create').showModal();},
@@ -441,7 +507,7 @@ const actions={
   hide(){desk.classList.add('hiddenAI');desk.dataset.mobile='thread';},
   copilot(){desk.classList.remove('hiddenAI');desk.dataset.mobile=matchMedia('(max-width:740px)').matches?'copilot':'thread';},
   inbox(){desk.dataset.mobile='inbox';$('#find').focus();},
-  clearsearch(){$('#find').value='';list();},
+  clearsearch(){resetSearch();list();},
   clear(){edit();},
   history:historyPage,refresh,resolve,index,about,detail,audit
 };
@@ -469,7 +535,15 @@ document.addEventListener('click',event=>{
   if(d.action)run(actions[d.action]);
   if(d.decision)run(()=>choose(d.decision));
   if(d.open)run(()=>openTicket(d.open));
-  if(d.filter){filter=d.filter;list();}
+  if(d.queue){
+    resetSearch();
+    filter=d.queue;
+    $('#subset').value=d.subset;
+    setPage('desk');
+    desk.dataset.mobile='inbox';
+    list();
+  }
+  if(d.filter){filter=d.filter;$('#subset').value='all';list();}
   if(d.edit){edit(chunks[+d.edit]);$('#chunk').focus();}
   if(d.kind){composer(d.kind);reply.focus();}
   if(d.text)run(()=>insert(d.text));
@@ -478,7 +552,23 @@ function bind(form,action){
   $(form).onsubmit=e=>{e.preventDefault();run(action);};
 }
 bind('#request',createTicket);bind('#composer',()=>send());bind('#simulate',()=>send(true));bind('#manual',save);
-bind('#login',()=>{sessionToken=$('#token').value;$('#token').value='';$('#auth').close();return start();});
+$('#subset').onchange=$('#order').onchange=list;
+$('#auth').oncancel=e=>e.preventDefault();
+bind('#login',async()=>{
+  const key=$('#token').value;
+  $('#token').value='';
+  $('#loginError').textContent='';
+  try{
+    const data=await api('/v1/session',{},'POST',key);
+    sessionToken=data.session;
+  }catch(error){
+    $('#loginError').textContent=error.message;
+    $('#token').focus();
+    return;
+  }
+  $('#auth').close();
+  await start();
+});
 $('#find').oninput=list;
 $('#example').onchange=prepare;
 reply.oninput=remember;
@@ -487,11 +577,13 @@ window.addEventListener('resize',()=>{if(ticket)autosize();each(':popover-open',
 matchMedia('(max-width:740px)').addEventListener('change',()=>{desk.dataset.mobile='thread';});
 async function start(){
   await system();if($('#auth').open)return;
+  $('#logout').hidden=!health.token_required;
   rows=await api('/v1/sandbox/inbox',{});
   const requested=new URLSearchParams(location.search).get('conversa');
   const current=rows.find(x=>x.ticket_id===requested)||rows.find(x=>x.ticket_id===sessionStorage.getItem('active-conversation'))||rows.find(r=>!r.resolved)||rows[0];
   if(current)await openTicket(current.ticket_id);
   await system();watchInbox();
+  if(location.hash==='#incidentes')showPage('incidents');
 }
 followDemo(id=>{
   if(!ticket)return false;
@@ -502,3 +594,4 @@ edit();run(start);
 setInterval(()=>{if(!document.hidden)requestSync();},15000);
 setInterval(()=>{if(!online&&!document.hidden)requestSync();},2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestSync();});
+window.navegar=id=>run(()=>showPage(id));

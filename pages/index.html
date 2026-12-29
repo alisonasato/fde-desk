@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>FDE Desk · Demonstração de atendimento</title>
+  <title>FDE Desk · Atendimento e incidentes</title>
   <meta name="description" content="Teste um atendimento técnico nos dois lados da conversa. Veja sugestões com fontes, revise uma resposta e aprove um reenvio simulado.">
   <meta name="theme-color" content="#141f39">
   <link rel="icon" href="static/brand.svg" type="image/svg+xml">
@@ -19,6 +19,7 @@
       <svg width="15" height="15" aria-hidden="true"><use href="static/icons.svg#ChevronDown"></use></svg>
     </button>
     <div class="space"></div>
+    <button id="central" aria-pressed="false" disabled>Incidentes</button>
     <button id="reset" title="Reiniciar demonstração" aria-label="Reiniciar demonstração"><svg width="16" height="16" aria-hidden="true"><use href="static/icons.svg#RotateCcw"></use></svg><span>Reiniciar</span></button>
     <a href="https://github.com/alisonasato/fde-desk" rel="noopener" target="_blank" title="Ver código no GitHub" aria-label="Ver código no GitHub">
       <svg width="18" height="18" aria-hidden="true"><use href="static/icons.svg#CodeXml"></use></svg><span>GitHub</span>
@@ -45,7 +46,7 @@
   </div>
   <dialog id="confirm">
     <header><h2>Reiniciar demonstração?</h2></header>
-    <p>As conversas, notas e alterações desta demonstração serão apagadas neste navegador. Os seis exemplos originais serão restaurados.</p>
+    <p>As conversas, notas, incidentes e decisões desta demonstração serão apagadas neste navegador. Os seis exemplos originais serão restaurados.</p>
     <form method="dialog" class="buttons"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Reiniciar</button></form>
   </dialog>
   <p id="unsupported" hidden>Habilite o armazenamento local neste navegador para testar o FDE Desk. Depois, recarregue a página.</p>

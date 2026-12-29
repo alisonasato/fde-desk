@@ -1,8 +1,57 @@
-# FDE Desk · Copiloto de atendimento em tempo real
+# FDE Desk · Atendimento e triagem de incidentes
 
-**[Testar a demonstração online](https://alisonasato.github.io/fde-desk/)** · [Simular um reenvio de webhook](https://alisonasato.github.io/fde-desk/?conversa=ATD-98412) · [Ver um caso de revisão financeira](https://alisonasato.github.io/fde-desk/?conversa=ATD-98410)
+[**Abrir o protótipo**](https://alisonasato.github.io/fde-desk/) · [Começar pelo erro 504](https://alisonasato.github.io/fde-desk/?conversa=ATD-98412) · [Caderno de estudo](triagem/README.md)
 
-Quando um cliente pergunta “Qual campo eu preciso corrigir?”, o código do erro pode estar várias mensagens atrás. O FDE Desk recupera esse contexto, busca uma orientação no manual e mostra ao atendente uma sugestão com a fonte. O atendente revisa a mensagem e decide o que enviar.
+Um cliente relata que o pedido não chegou à loja. O log mostra HTTP 504. Antes de repetir a operação, a equipe precisa descobrir se o destino já a processou. O FDE Desk reúne a conversa, o histórico da empresa, as orientações técnicas e as decisões de quem investiga o incidente.
+
+![Incidente da Vértice Store vinculado à conversa ATD-98412, com decisão humana, hipótese e fontes](incidentes.png)
+
+## Da conversa à resolução
+
+1. Abra o [caso da Mariana](https://alisonasato.github.io/fde-desk/?conversa=ATD-98412). Em telas pequenas, selecione **Atendente**.
+2. Clique em **Abrir incidente**. Revise as mensagens da cliente, acrescente um log fictício e escolha **Criar e analisar**. A empresa e o número da conversa acompanham o incidente. Notas internas e respostas da equipe ficam fora do texto importado.
+3. Como **Lia · N1**, abra o runbook RB-31. Registre por que é necessário conferir a entrega e escolha **Escalonar**.
+4. No seletor de perfis, escolha **Rui · N2** e solicite o procedimento. Como **Bia · Gestão**, aprove ou recuse com uma justificativa. Se houver recusa, Rui pode complementar a solicitação.
+5. Após aprovação, volte para Rui, escolha **Simular** e registre a conclusão em **Resolver**. Nenhum comando chega a um ERP real.
+6. Selecione **Revisar resposta na conversa**. Edite o rascunho para retirar detalhes internos antes de enviar. Resolver o incidente e encerrar a conversa são decisões independentes.
+7. Em **Incidentes → Auditoria**, confira os autores, motivos e referências e exporte os eventos em JSON. **Reiniciar** apaga os dados da demonstração neste navegador.
+
+O botão **Incidentes** também abre a fila sem criar um chamado. Use **Novo incidente** para começar com texto livre ou um modelo. O caso INC-142 permite estudar uma recusa seguida de nova solicitação. Veja o [roteiro completo e a matriz de permissões](triagem/README.md).
+
+## O que está integrado
+
+| Área | Comportamento |
+|---|---|
+| Atendimento | Chat, notas internas, respostas editáveis e sugestões com fontes |
+| Operação | Filtros, pesquisa sem acentos, indicadores e conversas aguardando resposta |
+| Triagem | Análise de logs por regras, prioridade sugerida P1 a P3 e revisão quando falta evidência |
+| Conhecimento | Runbooks, política de aprovação e resoluções anteriores do mesmo contexto |
+| Decisões | Perfis simulados, escalonamento, recusa, aprovação e histórico por incidente |
+
+**Use apenas dados fictícios.** O seletor de perfis simula responsabilidades. As conversas convertidas pertencem ao escopo de atendimento compartilhado pelos quatro perfis. O nome da empresa separa os exemplos de histórico e não constitui uma credencial. O resumo pode conter informação interna. Revise-o antes de enviar.
+
+### Onde os dados ficam
+
+- **Demonstração pública** — Atendimento e incidentes ficam no armazenamento local do navegador. Nenhuma chave de IA é necessária. Use uma aba por vez para editar incidentes. A [geração do site](pages/README.md) reutiliza a interface do atendente e o motor de triagem.
+- **Docker** — A API de atendimento usa PostgreSQL e pgvector, com Gemini ou OpenAI opcionais. A triagem integrada roda por regras na memória da página e reinicia ao recarregar. A sessão do atendente protege a API quando configurada. As permissões simuladas do painel de incidentes não substituem um controle corporativo de acesso.
+- **Estudo técnico** — O [caderno](triagem/README.md) documenta o motor, suas limitações e o teste isolado de autorização no servidor Node. Esse servidor é opcional. O fluxo integrado funciona sem iniciá-lo.
+
+### Evolução e próximos passos
+
+A primeira versão trouxe o chat e a recuperação de documentos. A segunda acrescentou indicadores, filtros e sessões. A terceira integrou a fila de incidentes, a revisão humana e a auditoria à tela de atendimento. Os próximos passos são persistir os incidentes no PostgreSQL, associar permissões a identidades verificadas e validar a classificação com casos rotulados antes de conectá-la a um modelo generativo.
+
+## Indicadores e fila
+
+
+Na tela do atendente, selecione **Indicadores** na barra de navegação. Os cartões abrem a fila filtrada. **Sem resposta** inclui conversas abertas cuja última mensagem pública veio do cliente. **Não lidas** pode incluir parte dessas mesmas conversas. A lista de espera mostra primeiro a mensagem mais antiga. Os números refletem a fila atual, sem recorte por dia.
+
+Em **Conversas**, combine a busca por nome, empresa, identificador ou última mensagem com um filtro e ordene por data ou nome. A busca ignora acentos.
+
+### Acesso opcional no Docker
+
+Defina `APP_TOKEN` no arquivo local `.env` com um valor aleatório longo e exclusivo e execute `docker compose up -d --build --wait`. Digite esse código na tela de entrada. Use **Sair** para revogar a sessão do atendente. A sessão fica em memória, expira após oito horas e precisa ser renovada ao recarregar a página. Reiniciar a API invalida as sessões.
+
+Este modo usa um código compartilhado e um único processo da API. O simulador de cliente e os clientes de API continuam aceitando o código diretamente. Não há contas individuais ou perfis de permissão. Sem `APP_TOKEN`, o acesso local fica aberto. A demonstração estática sempre usa dados fictícios e dispensa login.
 
 ## Experimente no navegador
 
@@ -214,6 +263,20 @@ flowchart TD
 - **Dados locais.** O volume do PostgreSQL persiste após `docker compose down`. O usuário da aplicação não é superusuário. As senhas padrão são de desenvolvimento. Se escolher novas senhas no `.env`, faça isso antes de criar o volume. O arquivo de inicialização só roda em uma base nova.
 
 ## 6. Testes e operação
+
+A integração contínua testa o motor com Node, executa a suíte Python com PostgreSQL e gera o site estático. Para reproduzir o teste de interface opcional, instale Playwright e Chromium em um ambiente Python de desenvolvimento e execute na raiz do repositório com dados descartáveis.
+
+```sh
+node triagem/teste.mjs
+python -m pip install playwright
+python -m playwright install chromium
+python pages/build.py ../fde-preview
+python -m http.server 8311 --bind 127.0.0.1 --directory ../fde-preview
+```
+
+Em outro terminal, execute `python pages/verificar_integracao.py http://127.0.0.1:8311/`. Para a API local com o banco de demonstração e sem APP_TOKEN, execute `python pages/verificar_integracao.py http://127.0.0.1:8000/ --api`. O teste percorre as larguras de 1366 e 390 pixels.
+
+### Suíte da API
 
 ```powershell
 docker compose exec -T -e AI_PROVIDER=local -e GEMINI_API_KEY= -e OPENAI_API_KEY= api python -m pytest -p no:cacheprovider -q

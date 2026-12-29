@@ -1,13 +1,16 @@
 import os
 import secrets
+from threading import Lock
+from time import monotonic
 from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Security
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 from fastapi.security import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .incidents import incident_view
 from . import chat, live, rag, workflow
 from .ai import Engine, ProviderError, mask
 from .contracts import (ChatMessage, ConversationState, CustomerMessage, Decision, Document,
@@ -18,10 +21,17 @@ engine = Engine()
 token_header = APIKeyHeader(name="X-App-Token", auto_error=False)
 
 
+sessions: dict[str, float] = {}
+session_lock = Lock()
+SESSION_SECONDS = 8 * 3600
+
+
 def authorize(token: str | None = Security(token_header)):
     expected = os.getenv("APP_TOKEN", "")
     if expected and not secrets.compare_digest(expected.encode(), (token or "").encode()):
-        raise HTTPException(401, "Informe o token local da aplicação.")
+        with session_lock:
+            if sessions.get(token, 0) <= monotonic():
+                raise HTTPException(401, "Informe o token local da aplicação.")
 
 
 @asynccontextmanager
@@ -41,6 +51,27 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 secured = [Depends(authorize)]
 
 
+@app.post("/v1/session")
+def sign_in(token: str | None = Security(token_header)):
+    expected = os.getenv("APP_TOKEN", "")
+    if not expected or not secrets.compare_digest(expected.encode(), (token or "").encode()):
+        raise HTTPException(401, "Código de acesso inválido.")
+    key = secrets.token_urlsafe(32)
+    with session_lock:
+        now = monotonic()
+        for old in [k for k, expiry in sessions.items() if expiry <= now]:
+            del sessions[old]
+        sessions[key] = now + SESSION_SECONDS
+    return {"session": key}
+
+
+@app.post("/v1/session/logout")
+def sign_out(token: str | None = Security(token_header)):
+    with session_lock:
+        sessions.pop(token, None)
+    return {"ok": True}
+
+
 @app.middleware("http")
 async def browser_boundary(request: Request, call_next):
     if request.method not in ("GET", "HEAD"):
@@ -50,8 +81,8 @@ async def browser_boundary(request: Request, call_next):
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
             return JSONResponse({"detail": "Envie um corpo JSON."}, 415)
     response = await call_next(request)
-    # Somente as duas telas da demonstração podem ser incorporadas na mesma origem.
-    response.headers["X-Frame-Options"] = "SAMEORIGIN" if request.url.path in {"/", "/cliente"} else "DENY"
+    # Somente as telas da demonstração podem ser incorporadas na mesma origem.
+    response.headers["X-Frame-Options"] = "SAMEORIGIN" if request.url.path in {"/", "/cliente", "/incidentes"} else "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -60,6 +91,11 @@ async def browser_boundary(request: Request, call_next):
 @app.exception_handler(ProviderError)
 async def ai_error(_request, exc):
     return JSONResponse({"detail": str(exc)}, status_code=503)
+
+
+@app.get("/incidentes", include_in_schema=False)
+def incident_frame():
+    return HTMLResponse(incident_view())
 
 
 @app.get("/", include_in_schema=False)
