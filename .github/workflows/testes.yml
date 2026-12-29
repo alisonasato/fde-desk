@@ -1,0 +1,29 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Subir banco e API
+        run: docker compose up -d --build --wait
+      - name: Rodar testes em modo local
+        run: >-
+          docker compose exec -T -e AI_PROVIDER=local -e GEMINI_API_KEY= -e OPENAI_API_KEY=
+          api python -m pytest -p no:cacheprovider -q
+      - name: Gerar a demonstração pública
+        run: python3 pages/build.py "$RUNNER_TEMP/site"
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --tail 100
