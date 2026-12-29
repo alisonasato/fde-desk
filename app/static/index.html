@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16213c">
+  <title>Conversas · FDE Desk</title>
+  <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/live.js"></script>
+  <script defer src="/static/ui.js"></script>
+</head>
+<body>
+<nav id="rail" aria-label="Navegação">
+  <button class="logo" data-view="desk" aria-label="FDE Desk" title="FDE Desk"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="m2 11 18-9 18 9-18 9z"/><path fill="#8eacff" d="M2 16l18 9 18-9v7l-18 9L2 23z"/><path fill="#547bff" d="m2 27 18 9 18-9v4l-18 9-18-9z"/></svg></button>
+  <button data-view="desk" aria-label="Conversas" title="Conversas" aria-current="page" data-icon="MessagesSquare"></button>
+  <button data-view="history" aria-label="Histórico" title="Histórico de chamados" data-icon="History"></button>
+  <button data-view="docs" aria-label="Base de conhecimento" title="Base de conhecimento" data-icon="BookOpen"></button>
+  <div class="space"></div>
+  <a href="/docs" class="apiLink" target="_blank" rel="noopener" aria-label="API em nova aba" title="Documentação da API" data-icon="CodeXml"></a>
+  <button data-action="about" aria-label="Sobre o ambiente" title="Sobre o ambiente" data-icon="CircleHelp"></button>
+  <button class="profile" title="Luiza · Atendente local" data-action="about" aria-label="Luiza, atendente local"><span class="avatar pic face8"></span></button>
+</nav>
+<main id="app">
+  <div class="page" id="desk" data-mobile="thread">
+    <aside id="inbox" aria-label="Fila de atendimento">
+      <div class="inboxHeading"><h1>Conversas</h1><button class="square primary" data-action="new" id="new" title="Novo atendimento" aria-label="Novo atendimento" data-icon="Plus"></button></div>
+      <label class="search"><span data-icon="Search"></span><input type="search" id="find" aria-label="Buscar conversas" placeholder="Buscar conversas" autocomplete="off"></label>
+      <div class="tabs"><button id="activeTab" data-filter="open" aria-pressed="true">Abertas <span id="openCount"></span></button><button data-filter="done" aria-pressed="false">Resolvidas <span id="doneCount"></span></button></div>
+      <div id="list" class="scroll"><p class="quiet">Carregando conversas…</p></div>
+      <div class="queueFoot"><button data-action="about"><i class="dot"></i><span id="provider">Modo local</span></button><button class="bare" aria-label="Atualizar conversas" title="Atualizar conversas" data-action="reload" data-icon="RefreshCw"></button></div>
+    </aside>
+    <section id="thread" aria-label="Atendimento">
+      <header class="cap">
+        <button class="bare back" data-action="inbox" aria-label="Ver conversas" title="Ver conversas" data-icon="PanelLeftOpen"></button>
+        <div id="identity"></div>
+        <a id="customerLink" href="/cliente" class="btn" target="_blank" rel="noopener" title="Abrir tela do cliente em outra aba" aria-label="Abrir tela do cliente em outra aba"><i data-icon="SquareArrowOutUpRight"></i><span>Tela do cliente</span></a>
+        <button class="btn resolve" id="resolve" data-action="resolve"><span data-icon="CircleCheck"></span>Resolver</button>
+        <button class="bare more" popovertarget="more" title="Mais opções" aria-label="Mais opções" data-icon="Ellipsis"></button>
+        <button class="bare openCopilot" data-action="copilot" aria-label="Abrir copiloto" title="Abrir copiloto" data-icon="Sparkles"></button>
+      </header>
+      <div id="more" class="menu" popover>
+        <a id="sideBySide" href="/demo" target="_blank" rel="noopener"><span data-icon="PanelLeft"></span>Ver cliente e atendente lado a lado</a>
+        <button data-action="incoming"><span data-icon="MessageSquarePlus"></span>Simular mensagem do cliente</button>
+        <button data-action="detail"><span data-icon="Ticket"></span>Detalhes do chamado</button>
+        <button data-action="reload"><span data-icon="RefreshCw"></span>Atualizar conversa</button>
+      </div>
+      <div class="scroll" id="stream" role="log" aria-label="Mensagens da conversa" aria-live="polite"></div>
+      <button id="peek" data-action="copilot" hidden></button>
+      <form id="composer">
+        <div class="writeTabs"><button type="button" data-kind="reply" aria-pressed="true"><span data-icon="MessageCircle"></span>Responder</button><button type="button" data-kind="note" aria-pressed="false"><span data-icon="LockKeyhole"></span>Nota interna</button></div>
+        <textarea id="reply" placeholder="Escreva uma resposta…" aria-label="Texto da resposta" rows="3" required maxlength="2500"></textarea>
+        <div class="tools">
+          <button class="bare" type="button" popovertarget="emoji" title="Inserir emoji" aria-label="Inserir emoji" data-icon="Smile"></button>
+          <button class="bare" type="button" popovertarget="shortcuts" title="Respostas rápidas" aria-label="Respostas rápidas" data-icon="Zap"></button>
+          <span class="space"></span><span class="shortcut">Ctrl + Enter</span>
+          <button id="send" class="btn primary" type="submit">Enviar <span data-icon="SendHorizontal"></span></button>
+        </div>
+      </form>
+      <div id="closed" hidden>Conversa resolvida <button class="btn" data-action="resolve">Reabrir</button></div>
+      <div class="menu" id="emoji" popover></div><div class="menu" id="shortcuts" popover></div>
+    </section>
+    <aside id="assistant" aria-label="Copiloto">
+      <header class="cap"><span class="spark" data-icon="Sparkles"></span><h2>Copiloto</h2><span class="ai">IA</span><span class="space"></span>
+        <button class="bare" data-action="hide" title="Ocultar copiloto" aria-label="Ocultar copiloto" data-icon="PanelRightClose"></button></header>
+      <div id="result" class="scroll" aria-live="polite"></div>
+    </aside>
+  </div>
+  <section class="page inner scroll" id="history" hidden>
+    <div class="content"><header><h1>Histórico de chamados</h1><button data-action="history" class="btn"><span data-icon="RefreshCw"></span>Atualizar</button></header><p class="sub">Últimos 30 chamados da API e da fila de atendimento.</p><div class="panel" id="tickets"></div></div>
+  </section>
+  <section class="page inner scroll" id="docs" hidden>
+    <div class="content"><header><h1>Base de conhecimento</h1><button id="index" class="btn primary" data-action="index"><span data-icon="RefreshCw"></span>Indexar</button></header>
+      <p class="sub" id="counts"></p>
+      <div class="docgrid">
+        <section class="panel pad"><header><h2>Trecho do manual</h2><button class="link" id="clear" data-action="clear">Limpar</button></header>
+          <form id="manual" class="fields">
+            <label>ID do trecho<input id="chunk" required pattern="[a-zA-Z0-9_\-]{3,60}" maxlength="60" placeholder="manual_01"></label>
+            <div class="pair"><label>Documento<input id="doc" minlength="2" required maxlength="120" placeholder="Pedidos v1"></label><label>Seção<input id="section" required maxlength="120" placeholder="1.2 Cancelamento"></label></div>
+            <label>Texto do trecho<textarea id="content" rows="6" required minlength="20" maxlength="3000" placeholder="Cole uma seção de 20 a 3.000 caracteres sem dados pessoais."></textarea></label>
+            <div class="pair"><label>Início da vigência<input id="start" type="date" required></label><label>Fim (opcional)<input id="end" type="date"></label></div>
+            <label class="checkbox"><input type="checkbox" id="active" checked>Documento ativo</label>
+            <button type="submit" class="btn primary">Salvar trecho</button>
+          </form>
+        </section>
+        <section class="panel pad"><h2>Documentos</h2><div id="library"></div></section>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="create">
+  <header><h2>Novo atendimento</h2><button class="bare" data-close aria-label="Fechar" data-icon="X"></button></header>
+  <form id="request" class="fields">
+    <label>Exemplo de atendimento<select id="example"><option>Reenvio de webhook · HTTP 504</option><option>ERP indisponível</option><option>Entrega já confirmada</option><option>Destino sem deduplicação</option><option>Dúvida técnica · ERR_4022</option><option>Exceção financeira</option><option>Pergunta livre</option></select></label>
+    <div class="pair"><label>Nome do cliente<input id="contact" required maxlength="70" placeholder="Nome fictício"></label><label>Empresa (opcional)<input id="business" maxlength="80"></label></div>
+    <label>Mensagem do cliente<textarea id="message" required minlength="4" maxlength="2500" rows="4"></textarea></label>
+    <div class="pair"><label>Chamado<input id="ticket" required pattern="[a-zA-Z0-9_\-]{3,60}" maxlength="60"></label><label>Evento (opcional)<input id="event" pattern="[a-zA-Z0-9_\-]{3,60}" maxlength="60" placeholder="Automático no exemplo"></label></div>
+    <p class="hint"></p><button class="btn primary" id="submit" type="submit">Iniciar atendimento</button>
+  </form>
+</dialog>
+<dialog id="customer">
+  <header><h2>Simular mensagem do cliente</h2><button class="bare" data-close aria-label="Fechar" data-icon="X"></button></header>
+  <form class="fields" id="simulate"><label>Nova mensagem<textarea id="incoming" required rows="5" maxlength="2500"></textarea></label><p class="hint"></p><button class="btn primary">Receber e analisar</button></form>
+</dialog>
+<dialog id="inspect"><header><h2></h2><button data-close class="bare" aria-label="Fechar" data-icon="X"></button></header><div id="details"></div></dialog>
+<dialog id="confirm"><h2 id="dialog-title"></h2><p id="dialog-text"></p><form method="dialog" class="buttons"><button class="btn" value="cancel">Cancelar</button><button value="ok" class="btn primary" id="confirm-ok">Confirmar</button></form></dialog>
+<dialog id="auth"><h2>Token local da aplicação</h2><form id="login" class="fields"><label>APP_TOKEN<input type="password" required id="token" autocomplete="off"></label><p class="sub">Use o token local definido no .env. Não use a chave do Gemini nem a da OpenAI neste campo.</p><button class="btn primary">Entrar</button></form></dialog>
+<button id="another" hidden></button>
+<div id="notice" role="status"></div>
+</body></html>

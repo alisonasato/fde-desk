@@ -1,0 +1,50 @@
+<svg viewBox="0 0 444 155" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
+ <defs>
+  <linearGradient id="topb" x1="0" x2=".93" y1=".38" y2=".72"><stop stop-color="#719aff"/><stop offset=".56" stop-color="#3665f5"/><stop offset="1" stop-color="#244ae2"/></linearGradient>
+  <linearGradient id="sideb"><stop stop-color="#749bff"/><stop offset=".49" stop-color="#446bf1"/><stop offset=".51" stop-color="#244acc"/><stop offset="1" stop-color="#103ac4"/></linearGradient>
+  <linearGradient id="sidew"><stop stop-color="#dbe7ff"/><stop offset=".49" stop-color="#cfdeff"/><stop offset=".51" stop-color="#b8cbfa"/><stop offset="1" stop-color="#bed4ff"/></linearGradient>
+  <linearGradient id="topw" x1="0" x2=".95" y1="0" y2=".83"><stop stop-color="white"/><stop offset=".7" stop-color="#f6f9ff"/><stop offset="1" stop-color="#e3edff"/></linearGradient>
+  <pattern id="dotset" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .5 -1 .5 235 42)"><circle cx="5" cy="5" r="1.2" fill="#85a8ec"/></pattern>
+  <radialGradient id="fade"><stop offset=".1" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="soft"><ellipse cx="225" cy="78" rx="231" ry="92" fill="url(#fade)"/></mask>
+  <filter id="blur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  <path id="lid" d="M-47 -4 -7 -24Q0 -27.5 7 -24L47 -4 Q55 0 47 4 L7 24 Q0 27.5 -7 24L-47 4 Q-55 0 -47 -4Z"/>
+  <path id="wall" d="M-51 0V8Q-51 10 -47 12L-7 32Q0 35.5 7 32L47 12Q51 10 51 8V0Z"/>
+  <g id="wbox" stroke="#87a8f1" stroke-width=".9" stroke-linejoin="round">
+    <use href="#wall" fill="url(#sidew)"/><use href="#lid" fill="url(#topw)"/>
+    <path d="M-39 12l8 4" stroke="#739bed" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g id="bbox" stroke="#3462f1" stroke-width=".8">
+    <use href="#wall" fill="url(#sideb)"/><use href="#lid" fill="url(#topb)"/>
+    <path d="M-40 12l4 2m3 1.5 1 .5" stroke="#aac7ff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <rect width="444" height="155" mask="url(#soft)" fill="url(#dotset)" opacity=".88"/>
+ <g stroke="#b3c9f9" stroke-linejoin="round">
+   <path d="M12 88l90-45 60 30 92-46 134 67 43-21M25 105l59-29 87 43 130-65 46 23 67-34M146 19l-65 32m227 67 65-32"/>
+   <path d="M40 56l133 66L345 36l77 39M154 137l198-99M103 46l192 96" stroke-dasharray="4 5"/>
+ </g>
+ <path stroke="#5080ff" stroke-width="1.8" d="M37 107l65-32 71 35 59-30 51 26 61-31 61 31"/>
+ <g fill="#e4edff" stroke="#507efa" stroke-width="1.8">
+  <circle cx="37" cy="107" r="3"/><circle cx="173" cy="110" r="3.6"/><circle cx="283" cy="106" r="3.6"/><circle cx="405" cy="106" r="3"/>
+ </g>
+ <g fill="#2c5ce0" opacity=".2" filter="url(#blur)">
+  <use href="#lid" transform="translate(101,86)"/><use href="#lid" transform="translate(344,86)"/><use href="#lid" transform="translate(223,108) scale(1.25)"/>
+ </g>
+ <g transform="translate(100 57)">
+  <use href="#wbox" y="13"/><use href="#wbox"/>
+  <g transform="matrix(1.16 .58 -1.16 .58 0 -14)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#3163ed"><path d="M7 5 1 12l6 7m10-14 6 7-6 7M14 2l-4 20"/></g>
+ </g>
+ <g transform="translate(344 57)">
+  <use href="#wbox" y="13"/><use href="#wbox"/>
+  <g transform="matrix(1.28 .64 -1.28 .64 0 -15)" stroke-width="1.9" stroke="#3163ed">
+   <ellipse cx="12" cy="5" rx="9" ry="3.2"/><path d="M3 5v14a9 3.2 0 0 0 18 0V5M3 12a9 3.2 0 0 0 18 0"/>
+  </g>
+ </g>
+ <g transform="translate(223 47) scale(1.28)">
+  <use href="#wbox" y="36"/><use href="#bbox" y="24" opacity=".81"/><use href="#bbox" y="12"/><use href="#bbox"/>
+  <use href="#lid" transform="scale(.9)" stroke="#abc9ff" stroke-width=".7" opacity=".8"/>
+  <path d="M-4-13Q-2-2 16 0Q-2 2-4 13Q-6 2-24 0Q-6-2-4-13M15-13Q16-8 24-7Q16-6 15-1Q14-6 6-7Q14-8 15-13" fill="white"/>
+ </g>
+ <g fill="#638dfb"><circle cx="73" cy="29" r="2.5"/><circle cx="376" cy="119" r="2"/><path d="M146 32v10m-5-5h10m141 93v10m-5-5h10m26-116v9m-5-4.5h10" stroke="#84a8ff" stroke-width="1.5"/></g>
+</svg>

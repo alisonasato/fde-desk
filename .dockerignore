@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!app/
+!app/**
+!tests/
+!tests/**
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/.pytest_cache/

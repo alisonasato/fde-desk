@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Atendimento ao vivo · FDE Desk</title>
+  <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/demo.js"></script>
+  <style>
+    body{display:grid;grid-template-columns:clamp(340px,29.5vw,446px) minmax(0,1fr);grid-template-rows:50px minmax(0,1fr);background:#141f39}
+    header{display:flex;align-items:center;justify-content:space-between;background:#192949;color:white;padding:0 12px 0 18px;gap:4px}
+    header:first-child{border-right:1px solid #ffffff24}
+    header:nth-child(2){background:#141f39}
+    header a{color:#d5e2ff;min-width:34px;height:33px;font-size:12.5px;padding:0 9px;border-radius:7px;gap:7px}
+    header a:hover{background:#ffffff14;color:#fff}
+    button{color:#fff;gap:10px;font-size:14px;cursor:default}
+    button:hover{color:white}
+    button svg{color:#a8beff}
+    iframe{width:100%;height:100%;border:0;background:#fff;min-width:0;min-height:0}
+    #customer{border-right:1px solid #dbe3f1}
+    @media(max-width:1099px){
+      body{grid-template-columns:1fr 1fr;grid-template-rows:50px minmax(0,1fr)}
+      iframe{grid-column:1/-1;grid-row:2}
+      body[data-side="agent"] #customer,body[data-side="customer"] #agent{display:none}
+      header a span{display:none}
+      header{padding:0 5px 0 12px}
+      button{justify-content:center;flex:1;height:100%;cursor:pointer;color:#becced;font-size:13px}
+      button[aria-pressed="true"]{box-shadow:inset 0 -3px 0 #80a8ff;color:white}
+    }
+  </style>
+</head>
+<body data-side="customer">
+  <header>
+    <button data-side="customer" aria-pressed="true"><svg width="18" height="18" aria-hidden="true"><use href="/static/icons.svg#UserRound"></use></svg>Cliente</button>
+    <a id="clientTab" href="/cliente" target="_blank" rel="noopener" title="Abrir cliente em outra aba" aria-label="Abrir cliente em outra aba"><span>Abrir em outra aba</span><svg width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#ArrowUpRight"></use></svg></a>
+  </header>
+  <header>
+    <button data-side="agent" aria-pressed="false"><svg width="18" height="18" aria-hidden="true"><use href="/static/icons.svg#Headset"></use></svg>Atendente</button>
+    <a id="agentTab" href="/" target="_blank" rel="noopener" title="Abrir atendente em outra aba" aria-label="Abrir atendente em outra aba"><span>Abrir em outra aba</span><svg width="16" height="16" aria-hidden="true"><use href="/static/icons.svg#ArrowUpRight"></use></svg></a>
+  </header>
+  <iframe id="customer" title="Tela do cliente"></iframe>
+  <iframe id="agent" title="Tela do atendente"></iframe>
+</body>
+</html>
