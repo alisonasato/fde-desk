@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f2f5fb">
+  <title>Tela do cliente · FDE Desk</title>
+  <link rel="icon" href="static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="static/cliente.css">
+  <link rel="stylesheet" href="static/guide.css">
+  <script defer src="static/examples.js"></script>
+  <script defer src="static/local.js"></script>
+  <script defer src="static/live.js"></script>
+  <script defer src="static/cliente.js"></script>
+</head>
+<body>
+  <header class="top">
+    <img src="static/brand.svg" width="32" height="32" alt="">
+    <strong>FDE Desk</strong><h1>Simulador do cliente</h1>
+    <a id="agent" href="atendente.html" target="_blank" rel="noopener" class="btn" title="Abrir tela do atendente para esta conversa">
+      <i data-icon="Headset"></i><span><span>Tela do </span>atendente</span><i data-icon="ArrowUpRight"></i>
+    </a>
+  </header>
+  <main>
+    <section class="simulation" aria-label="Configuração do simulador">
+      <button id="switch" aria-label="Escolher cliente e conversa" aria-haspopup="dialog" disabled>
+        <span id="portrait"></span>
+        <span class="details"><small>Enviando como</small><b id="name">Carregando…</b></span>
+        <i data-icon="ChevronDown"></i>
+      </button>
+      <button id="newChat" class="btn" disabled aria-label="Nova conversa" title="Nova conversa"><i data-icon="Plus"></i><span>Nova conversa</span></button>
+    </section>
+    <section id="chat" aria-label="Conversa com o suporte">
+      <header class="chatTop">
+        <span class="avatar pic face8" aria-hidden="true"></span>
+        <div><h2>Luiza <span>· Suporte</span></h2>
+          <small id="connection" role="status"><i></i><span>Conectando…</span></small>
+        </div>
+        <div class="number"><i data-icon="Ticket"></i><span id="number"></span></div>
+      </header>
+      <div id="messages" role="log" aria-label="Mensagens" class="scroll" aria-live="polite"></div>
+      <button id="latest" hidden><i data-icon="ArrowDown"></i>Nova mensagem</button>
+      <footer>
+        <div id="problem" role="alert" hidden></div>
+        <div id="resolved" hidden><i data-icon="CircleCheck"></i>Atendimento encerrado. Inicie uma nova conversa para falar com o suporte.</div>
+        <form id="write">
+          <button id="sample" type="button" hidden></button><div class="input">
+            <button class="bare" type="button" id="smile" popovertarget="emoji" aria-label="Inserir emoji" data-icon="Smile"></button>
+            <textarea id="text" aria-label="Mensagem do cliente" placeholder="Escreva uma mensagem…" rows="1" maxlength="2500" required disabled></textarea>
+            <button type="submit" id="sendMessage" class="primary" aria-label="Enviar mensagem" title="Enviar mensagem (Enter)" disabled><i data-icon="SendHorizontal"></i></button>
+          </div>
+          <div class="meta"><small id="privacy">Use dados fictícios.</small><small class="key">Enter envia · Shift + Enter pula linha</small></div>
+        </form>
+      </footer>
+    </section>
+  </main>
+  <div id="emoji" class="menu" popover></div>
+  <dialog id="picker">
+    <header><h2>Escolher conversa</h2><button class="bare" data-close data-icon="X" aria-label="Fechar"></button></header>
+    <label class="search"><i data-icon="Search"></i><input type="search" placeholder="Buscar cliente ou chamado" id="search" aria-label="Buscar cliente ou chamado" autocomplete="off"></label>
+    <div class="scroll" id="choices"></div>
+  </dialog>
+  <dialog id="createChat">
+    <header><h2>Nova conversa</h2><button class="bare" data-close data-icon="X" aria-label="Fechar"></button></header>
+    <form id="createForm" class="fields">
+      <label>Nome do cliente<input id="contact" required maxlength="70" placeholder="Nome fictício" autocomplete="off"></label>
+      <label>Empresa (opcional)<input id="company" maxlength="80" placeholder="Nome da empresa" autocomplete="off"></label>
+      <label>Primeira mensagem<textarea id="first" required rows="4" maxlength="2500" placeholder="Como o suporte pode ajudar?"></textarea></label>
+      <p class="hint" id="info"></p><p class="failure" role="alert" hidden></p>
+      <button class="btn primary" type="submit">Iniciar conversa <i data-icon="SendHorizontal"></i></button>
+    </form>
+  </dialog>
+  <dialog id="auth">
+    <header><h2>Token local da aplicação</h2></header>
+    <form id="login" class="fields">
+      <label>APP_TOKEN<input id="token" type="password" required autocomplete="off"></label>
+      <p class="hint">Use o token local configurado no servidor. Não use uma chave de IA.</p>
+      <p class="failure" role="alert" hidden></p><button class="btn primary">Entrar</button>
+    </form>
+  </dialog>
+</body>
+</html>

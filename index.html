@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FDE Desk · Demonstração de atendimento</title>
+  <meta name="description" content="Teste um atendimento técnico nos dois lados da conversa. Veja sugestões com fontes, revise uma resposta e aprove um reenvio simulado.">
+  <meta name="theme-color" content="#141f39">
+  <link rel="icon" href="static/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="static/guide.css">
+  <script defer src="static/guide.js"></script>
+</head>
+<body class="showcase" data-side="customer">
+  <nav aria-label="Demonstração">
+    <div class="product"><img src="static/brand.svg" width="30" height="30" alt=""><strong>FDE Desk</strong><span>Demo</span></div>
+    <button id="cases" popovertarget="scenarios" aria-label="Escolher cenário">
+      <svg width="17" height="17" aria-hidden="true"><use href="static/icons.svg#Layers3"></use></svg><span id="scenarioName">Cenários</span>
+      <svg width="15" height="15" aria-hidden="true"><use href="static/icons.svg#ChevronDown"></use></svg>
+    </button>
+    <div class="space"></div>
+    <button id="reset" title="Reiniciar demonstração" aria-label="Reiniciar demonstração"><svg width="16" height="16" aria-hidden="true"><use href="static/icons.svg#RotateCcw"></use></svg><span>Reiniciar</span></button>
+    <a href="https://github.com/alisonasato/fde-desk" rel="noopener" target="_blank" title="Ver código no GitHub" aria-label="Ver código no GitHub">
+      <svg width="18" height="18" aria-hidden="true"><use href="static/icons.svg#CodeXml"></use></svg><span>GitHub</span>
+    </a>
+  </nav>
+  <header>
+    <button data-side="customer" aria-pressed="true"><svg width="17" height="17" aria-hidden="true"><use href="static/icons.svg#UserRound"></use></svg>Cliente</button>
+    <a id="clientTab" href="cliente.html" target="_blank" rel="noopener" title="Abrir cliente em outra aba" aria-label="Abrir cliente em outra aba"><svg width="16" height="16" aria-hidden="true"><use href="static/icons.svg#ExternalLink"></use></svg></a>
+  </header>
+  <header>
+    <button data-side="agent" aria-pressed="false"><svg width="18" height="18" aria-hidden="true"><use href="static/icons.svg#Headset"></use></svg>Atendente <span class="new" hidden>Nova mensagem</span></button>
+    <a id="agentTab" href="atendente.html" target="_blank" rel="noopener" title="Abrir atendente em outra aba" aria-label="Abrir atendente em outra aba"><svg width="16" height="16" aria-hidden="true"><use href="static/icons.svg#ExternalLink"></use></svg></a>
+  </header>
+  <iframe id="customer" title="Tela do cliente"></iframe>
+  <iframe id="agent" title="Tela do atendente"></iframe>
+  <div class="menu" id="scenarios" popover>
+    <h2>Escolha um cenário</h2>
+    <button data-id="ATD-98411"><span>Erro de integração<small>Use o histórico para interpretar ERR_4022.</small></span></button>
+    <button data-id="ATD-98412"><span>Reenvio de webhook<small>Aprove ou rejeite uma ação com efeito simulado.</small></span></button>
+    <button data-id="ATD-98410"><span>Exceção financeira<small>Veja quando o caso exige revisão humana.</small></span></button>
+    <button data-id="ATD-98408"><span>Conflito de idempotência<small>Confira a regra para chaves duplicadas.</small></span></button>
+    <button data-id="ATD-98409"><span>ERP indisponível<small>Verifique por que o reenvio é bloqueado.</small></span></button>
+    <button data-id="ATD-98407"><span>Entrega confirmada<small>Evite duplicar uma entrega já realizada.</small></span></button>
+  </div>
+  <dialog id="confirm">
+    <header><h2>Reiniciar demonstração?</h2></header>
+    <p>As conversas, notas e alterações desta demonstração serão apagadas neste navegador. Os seis exemplos originais serão restaurados.</p>
+    <form method="dialog" class="buttons"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Reiniciar</button></form>
+  </dialog>
+  <p id="unsupported" hidden>Habilite o armazenamento local neste navegador para testar o FDE Desk. Depois, recarregue a página.</p>
+</body>
+</html>
