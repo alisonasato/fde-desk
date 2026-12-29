@@ -146,6 +146,8 @@ def suggest(row):
         return f"{hello}preciso confirmar essa informação com a equipe responsável antes de te orientar. Posso dar continuidade ao atendimento por aqui?"
     if row["engine"] == "extrativo-local" and row["citations"]:
         source = row["citations"][0]["chunk_id"]
+        if source == store.RETRY_RULE:
+            return f"{hello}em caso de erro 504, primeiro precisamos verificar se o destino recebeu o evento. Um novo envio exige confirmação de que ele não chegou e proteção contra duplicidade."
         if source == "chk_110":
             return f"{hello}o erro ERR_4022 indica que faltou o identificador do pedido. Confira se o campo order_id está preenchido antes de publicar o evento novamente."
         if source == "chk_111":

@@ -4,7 +4,7 @@ import math
 import re
 from collections import Counter
 
-from .ai import ABSTAIN, MONEY, mask, normalize, tokens
+from .ai import ABSTAIN, financial, mask, normalize, tokens
 from .db import TENANT, db
 
 
@@ -88,7 +88,7 @@ def retrieve(engine, message, history=()):
 
 
 def draft(engine, message, history=()):
-    if MONEY.search(normalize(message)):
+    if financial(message):
         return ABSTAIN, []
     candidates = retrieve(engine, message, history)
     if not candidates and engine.provider != "gemini":
@@ -97,6 +97,6 @@ def draft(engine, message, history=()):
     by_id = {r["chunk_id"]: r for r in candidates}
     text = mask(result.draft_response.strip())
     if (not result.supported or not result.chunk_ids or not text or len(text) > 2300
-            or not set(result.chunk_ids).issubset(by_id) or MONEY.search(normalize(text))):
+            or not set(result.chunk_ids).issubset(by_id) or financial(message, text)):
         return ABSTAIN, []
     return text, [by_id[key] for key in dict.fromkeys(result.chunk_ids)]
