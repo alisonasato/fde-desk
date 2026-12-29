@@ -47,3 +47,12 @@
  #scenarioName{display:block;white-space:nowrap;max-width:26vw;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:360px){.showcase .product img{display:none}}
+.showcase #central{background:#eaf1ff;color:#224fb8}
+.showcase #central[aria-pressed=true]{background:#2455c6;color:white}
+.showcase.focused #customer,.showcase.focused>header{display:none}
+.showcase.focused #agent{display:block;grid-column:1/-1;grid-row:2/-1}
+@media(max-width:680px){
+ .showcase>nav .product strong,.showcase>nav a{display:none}
+ .showcase #cases{max-width:36vw}
+ .showcase>nav #central{font-size:12px}
+}

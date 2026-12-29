@@ -1,0 +1,341 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FDE Desk · Laboratório de incidentes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#192a41;font:14px/1.55 system-ui,sans-serif}
+header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#11253e;color:white;padding:15px 4%}header strong{font-size:19px;letter-spacing:-.6px}
+.logo{font-size:23px;color:#69e0cf}.push{margin-left:auto}
+main{max-width:1440px;padding:24px 4%;margin:auto}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:18px}h3{font-size:14px}
+small,.muted{color:#516780;font-size:13px}header small{color:#bdd4ee}
+button,input,select,textarea{font:inherit;border:1px solid #ced9e5;background:white;color:inherit;border-radius:8px;padding:9px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#1564d5;color:#1456af}
+header button,header select{color:white;background:#233b57;border-color:#50667d}
+.primary,nav button.active{background:#225cce;color:white;border-color:#225cce}
+.primary:hover{background:#15439d;color:white}
+nav{margin:12px 0 20px;gap:6px}
+nav button{background:none;border-color:transparent;color:#415573}
+.grid{display:grid;grid-template-columns:24% 1fr 34%;gap:16px;align-items:start}
+article,.box,dialog{background:white;border:1px solid #dee6ee;border-radius:15px;padding:20px;min-width:0;box-shadow:0 3px 8px #10284604;overflow-wrap:anywhere}
+article+article,details,.line{margin-top:14px}
+aside{min-width:0}aside article{border-top:4px solid #148579}
+.line,details{border-top:1px solid #e4e9f0;padding-top:12px}
+summary{cursor:pointer;font-weight:600;color:#1d579f}details p{margin:8px 0}
+.tag{display:inline-block;padding:3px 8px;font-weight:650;border-radius:6px;font-size:12px;background:#e8eef8;color:#36517c}
+.P1{background:#ffe6e4;color:#a62624}.P2{background:#fff0cd;color:#86500e}.green{background:#daf4ed;color:#0b6e62}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#152a43;color:#e2edf8;padding:16px;border-radius:9px;font:13px/1.7 monospace}
+textarea{width:100%;resize:vertical}label{display:block;margin:12px 0 6px;font-weight:600}
+.queue{padding:12px}.ticket{display:block;text-align:left;width:100%;margin-top:9px;white-space:normal;overflow-wrap:anywhere;padding:12px;border-color:#e3eaf2}
+.ticket.selected{background:#edf4ff;border-color:#78a4eb}.ticket small{display:block;margin-top:6px}
+dialog{width:min(520px,94%);color:inherit}dialog::backdrop{background:#11253e99}
+#aviso{color:#902e24}#acesso{max-width:420px;margin:12vh auto}
+#aviso:empty{display:none}#modo{margin-top:18px}
+@media(max-width:970px){.grid{grid-template-columns:1fr 1fr}.queue{grid-column:1/-1}.ticket{display:inline-block;vertical-align:top;width:32%;margin-right:1%}}
+@media(max-width:680px){.grid{display:block}.ticket{width:100%}article,aside{margin-bottom:12px}header{gap:6px}h1{font-size:22px}nav button{padding:7px}main{padding:16px 3%}}
+</style>
+<header><strong><span class="logo">◈</span> FDE Desk</strong><small>Laboratório de incidentes</small><div class="push row" id="perfil"></div></header>
+<main>
+<form id="acesso" class="box" hidden><h1>Entrar no laboratório</h1><label for="codigo">Código exibido no terminal</label><input id="codigo" type="password" required> <button class="primary">Entrar</button></form>
+<p id="aviso" role="alert"></p>
+<div id="tela"></div>
+<p id="modo" class="muted"></p>
+</main>
+<dialog id="modal"><form id="form">
+<div class="row"><h2>Novo incidente</h2><button type="button" class="push" id="cancelar">Fechar</button></div>
+<label for="cliente">Cliente</label><select id="cliente"></select>
+<label for="modelo">Modelo opcional</label><select id="modelo"><option>Livre</option><option>ERP</option><option>Acesso</option></select>
+<label for="descricao">Descrição e logs fictícios</label><textarea id="descricao" maxlength="4000" rows="6" required></textarea>
+<p class="muted">Retire senhas, documentos pessoais e chaves antes de colar.</p><button class="primary">Criar e analisar</button>
+</form></dialog>
+<script type="module">
+// Motor puro compartilhado pelo laboratório e pelo servidor local.
+const clientes = {
+  Alfa: {sistema:'ERP 8.4', ambiente:'Produção', sla:30, detalhe:'Faturamento centralizado. Reenvio exige aprovação.'},
+  Brisa: {sistema:'Portal 3.1', ambiente:'Homologação', sla:120, detalhe:'Base de testes. Sem acesso à produção.'}
+}
+const pessoas = {
+  Lia:{papel:'N1',escopo:['Alfa']}, Rui:{papel:'N2',escopo:['Alfa','Brisa']},
+  Bia:{papel:'Gestão',escopo:['Alfa','Brisa']}, Ivo:{papel:'Auditoria',escopo:['Alfa']}
+}
+// A conta de demonstração identifica a empresa, sem misturar os históricos.
+const conta = t => t.origem ? t.empresa || t.origem : t.cliente
+const suporte = 'Atendimento'
+clientes[suporte]={sistema:'Suporte',ambiente:'Simulação',detalhe:'Confirme o impacto com o cliente antes de agir.'}
+for(const pessoa of Object.values(pessoas))pessoa.escopo.push(suporte)
+const base = [
+  ['RB-31 v1','Runbook',suporte,'ERP','Todos','Confira o identificador e a confirmação do destino. Não repita uma entrega já confirmada.'],
+  ['RB-32 v1','Runbook',suporte,'Acesso','Todos','Confirme horário, ambiente e expiração da sessão. Nunca peça uma senha.'],
+  ['POL-12 v3','Política','*','*','Todos','Ação operacional exige gestão e solicitante distintos. Registre a justificativa.'],
+  ['RB-04 v2','Runbook','Alfa','ERP','Todos','Verifique o status do integrador e o recibo fiscal. Se já houver recibo, não reenvie.'],
+  ['INC-098 v1','Resolução','Alfa','ERP','Todos','Em caso semelhante a fila voltou após recuperação do integrador. Confirme a emissão antes de concluir.'],
+  ['RB-08 v1','Runbook','Alfa','ERP','Técnico','Compare os identificadores de correlação na fila e no ERP. Interrompa se houver duplicidade.'],
+  ['RB-21 v4','Runbook','Brisa','Acesso','Todos','Confira a validade da sessão de teste e o perfil no portal. Não solicite a senha.'],
+  ['INC-091 v1','Resolução','Brisa','Acesso','Todos','A equipe renovou a sessão de homologação e confirmou o acesso.']
+]
+const modelos = {
+  ERP:'Faturamento paralisado. Notas sem transmissão.\nHTTP 504 Gateway Timeout',
+  Acesso:'Portal não abre após o login.\nHTTP 401 Unauthorized',
+  Livre:''
+}
+function limpar(texto){
+  return texto.replace(/(authorization|senha|password|token|api[_-]?key)\s*[:=]\s*[^\n]*/gi,'$1=[oculto]')
+    .replace(/Bearer\s+\S+/gi,'Bearer [oculto]').replace(/[\w.+-]+@[\w.-]+/g,'[e-mail]').trim()
+}
+function analisar(t, papel, historico){
+  const erp=/\b504\b|gateway timeout/i.test(t.texto)
+  const acesso=/\b401\b|unauthorized/i.test(t.texto)
+  const tema=erp!==acesso?(erp?'ERP':'Acesso'):'Revisão'
+  const impacto=t.texto.split(/[.!?\n]/).some(frase=>
+    !/\b(não|nunca|sem)\b/i.test(frase)&&/faturamento paralisado|produção indisponível para todos/i.test(frase))
+  const critico=t.cliente!=='Brisa'&&impacto
+  const tecnico=['N2','Gestão'].includes(papel)
+  const fontes=base.filter(([, ,c,assunto,nivel])=>
+    (c==='*'||c===t.cliente) && (nivel==='Todos'||tecnico) && (assunto==='*'||tema===assunto))
+    .map(([id,tipo,,, ,texto])=>({id,tipo,texto}))
+  const conhecido=fontes.some(f=>f.tipo==='Runbook')
+  if(conhecido){
+    const anterior=historico.find(r=>r.cliente===t.cliente&&conta(r)===conta(t)&&r.id!==t.id&&r.estado==='Resolvido'&&r.tema===tema)
+    if(anterior)fontes.push({id:anterior.id,tipo:'Resolução local',texto:anterior.resumo})
+  }
+  return {tema,fontes,prioridade:critico?'P1':conhecido?'P2':'P3',
+    motivo:critico?'Impacto amplo em produção':conhecido?'Sinal coberto por runbook':'Impacto a confirmar',
+    hipotese:!conhecido?'Sem procedimento compatível. Confirme o horário, o sistema e a abrangência com o cliente.':
+      erp?'Possível demora do integrador. Confirme se o destino já processou a operação.':'Sessão possivelmente inválida. Confirme ambiente e horário do último acesso.',
+    equipe:!conhecido?'Triagem humana':erp?'Sustentação ERP':'Identidade e acesso',
+    proposta:conhecido?(erp?(t.origem?'Conferir entrega no integrador':'Reprocessar uma nota sem recibo'):(t.origem?'Verificar sessão de acesso':'Renovar sessão de teste')):null}
+}
+const fluxo={
+  Escalonar:['N1',['Aberto'],'Escalonado'],
+  Solicitar:['N2',['Aberto','Escalonado','Recusado'],'Em aprovação'],
+  Aprovar:['Gestão',['Em aprovação'],'Aprovado'],
+  Recusar:['Gestão',['Em aprovação'],'Recusado'],
+  Simular:['N2',['Aprovado'],'Simulado'],
+  Resolver:['N2',['Aberto','Escalonado','Recusado','Simulado'],'Resolvido']
+}
+function permitidas(t,nome,analise){
+  return Object.keys(fluxo).filter(a=>{
+    const [papel,estados]=fluxo[a]
+    if(pessoas[nome].papel!==papel||!estados.includes(t.estado))return false
+    if(['Aprovar','Recusar'].includes(a)&&nome===t.solicitante)return false
+    return a!=='Solicitar'||analise.proposta
+  })
+}
+function registrar(db,nome,t,acao,nota,fontes=[]){
+  db.eventos.unshift({numero:db.eventos.length+1,quando:new Date().toISOString(),nome,
+    cliente:t?.cliente,id:t?.id,acao,nota,fontes})
+}
+function executar(db,nome,pedido){
+  const {papel,escopo}=pessoas[nome]
+  const {acao,id,cliente}=pedido
+  const t=db.tickets.find(r=>r.id===id)
+  function negar(mensagem){
+    const tentativa=acao==='Criar'||Object.hasOwn(fluxo,acao)?acao:'Desconhecida'
+    registrar(db,nome,t&&escopo.includes(t.cliente)?t:null,'Negado',tentativa+' · '+mensagem)
+    return {erro:mensagem}
+  }
+  const texto=limpar(String(pedido.texto||'').slice(0,4000))
+  if(acao==='Criar'){
+    if(!['N1','N2'].includes(papel)||!escopo.includes(cliente))return negar('Cliente ou perfil sem acesso.')
+    if(!texto)return negar('Informe a descrição.')
+    const novo={id:'INC-'+(142+db.tickets.length),cliente,texto,estado:'Aberto',inicio:new Date().toISOString()}
+    if(cliente===suporte){
+      if(!/^[a-zA-Z0-9_-]{3,60}$/.test(String(pedido.origem||'')))return negar('Selecione uma conversa.')
+      novo.origem=String(pedido.origem)
+      novo.empresa=limpar(String(pedido.empresa||'').slice(0,80))
+      if(db.tickets.some(r=>r.origem===novo.origem&&r.estado!=='Resolvido'))return negar('Já existe incidente aberto para esta conversa.')
+    }
+    const a=analisar(novo,papel,db.tickets)
+    novo.tema=a.tema
+    db.tickets.unshift(novo)
+    registrar(db,nome,novo,'Criar',[novo.origem||cliente,a.prioridade,a.motivo,'Regras v1'].join(' · '),a.fontes.map(f=>f.id))
+    return {id:novo.id}
+  }
+  if(!t||!escopo.includes(t.cliente))return negar('Chamado indisponível.')
+  const a=analisar(t,papel,db.tickets)
+  if(!permitidas(t,nome,a).includes(acao))return negar('Ação incompatível com o perfil ou estado.')
+  if(!texto)return negar('Registre o motivo da decisão.')
+  if(acao==='Solicitar')t.solicitante=nome
+  if(acao==='Resolver')t.resumo=texto
+  t.estado=fluxo[acao][2]
+  registrar(db,nome,t,acao,([ 'Solicitar','Simular'].includes(acao)?a.proposta+' · ':'')+texto,a.fontes.map(f=>f.id))
+  return {id}
+}
+function painel(db,nome){
+  const {papel,escopo}=pessoas[nome]
+  const tickets=db.tickets.filter(t=>escopo.includes(t.cliente)).map(t=>{
+    const a=analisar(t,papel,db.tickets)
+    return {...t,...a,contexto:clientes[t.cliente],acoes:permitidas(t,nome,a)}
+  })
+  const restritas=new Set(base.filter(f=>f[4]==='Técnico').map(f=>f[0]))
+  const eventos=db.eventos.filter(e=>escopo.includes(e.cliente)||e.nome===nome)
+    .map(e=>({...e,fontes:e.fontes.filter(id=>!restritas.has(id)||['N2','Gestão'].includes(papel))}))
+  return {nome,papel,escopo,tickets,eventos}
+}
+function iniciar(){
+  const db={tickets:[],eventos:[]}
+  for(const [cliente,texto] of [['Alfa',modelos.ERP],['Brisa',modelos.Acesso],['Alfa','Relatório com totais divergentes. Preciso conferir o fechamento.']])
+    executar(db,'Rui',{acao:'Criar',cliente,texto})
+  return db
+}
+
+const local=true
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let memoria=local?iniciar():null, usuario='Lia', chave='', dados, atual='INC-142', aba='Incidentes', filtro='Todos'
+const integrado=local && parent!==window && !!parent.voltarAoAtendimento
+if(integrado){
+  document.querySelector('header strong').remove()
+  document.querySelector('header small').textContent='Triagem de suporte · Perfis simulados'
+}
+const persistir=integrado && !!parent.FDE
+const chaveLocal='fde-desk:incidentes:v1'
+let vinculo=null
+if(persistir){
+  const salvo=localStorage.getItem(chaveLocal)
+  if(salvo)memoria=JSON.parse(salvo)
+  window.addEventListener('storage',e=>{
+    if(e.key===chaveLocal){
+      memoria=e.newValue?JSON.parse(e.newValue):iniciar()
+      carregar()
+    }
+  })
+}
+const exemplos=local?modelos:{ERP:'Faturamento paralisado. Notas sem transmissão.\nHTTP 504 Gateway Timeout',Acesso:'Portal não abre após o login.\nHTTP 401 Unauthorized',Livre:''}
+$('modo').textContent=(persistir?'Perfis simulados · Dados fictícios salvos neste navegador.':local?'Simulação offline · Os perfis são fictícios e os dados se perdem ao recarregar.':'Servidor local · Decisões gravadas em disco.')+' Regras v1 · Nenhuma ação externa. Use somente dados fictícios.'
+async function enviar(pedido){
+  if(local){
+    if(!pedido)return painel(memoria,usuario)
+    const resultado=executar(memoria,usuario,pedido)
+    if(persistir)localStorage.setItem(chaveLocal,JSON.stringify(memoria))
+    return resultado
+  }
+  const r=await fetch(pedido?'/acao':'/painel',{method:pedido?'POST':'GET',headers:{Authorization:'Bearer '+chave,'Content-Type':'application/json'},body:pedido?JSON.stringify(pedido):undefined})
+  return r.json()
+}
+async function carregar(pedido){
+  $('aviso').textContent=''
+  try{
+    if(pedido){
+      const res=await enviar(pedido)
+      if(res.erro)throw Error(res.erro)
+      atual=res.id;filtro='Todos'
+    }
+    const novo=await enviar()
+    if(!novo.nome)throw Error(novo.erro||'Sessão indisponível.')
+    dados=novo
+    if(integrado)parent.dispatchEvent(new parent.Event('triagem-atualizada'))
+    $('acesso').hidden=true
+    desenhar()
+  }catch(e){$('aviso').textContent=e.message;window.scrollTo(0,0)}
+}
+function trilha(eventos){
+  return eventos.map(e=>`<div class="line"><small>#${e.numero} · ${new Date(e.quando).toLocaleString('pt-BR')} · ${esc(e.id||'Geral')}</small><h3>${esc(e.nome)} · ${esc(e.acao)}</h3>${esc(e.nota)}<br><small>${esc(e.fontes.join(' · '))}</small></div>`).join('')||'Sem registros.'
+}
+function desenhar(){
+  const {nome,papel,tickets,eventos}=dados
+  $('perfil').innerHTML=local?`<select id="papel" aria-label="Simular perfil">${Object.entries(pessoas).map(([n,p])=>`<option value="${n}" ${nome===n?'selected':''}>${n} · ${p.papel}</option>`).join('')}</select>`:
+    `${esc(nome)} · ${esc(papel)} <button id="sair">Sair</button>`
+  const lista=tickets.filter(t=>filtro==='Todos'||t.estado===filtro)
+  const t=lista.find(r=>r.id===atual)||lista[0]
+  atual=t?.id
+  $('tela').innerHTML=`<div class="row"><h1>Central de incidentes</h1><div class="push row"><button id="atualizar">Atualizar</button>${['N1','N2'].includes(papel)?'<button class="primary" id="novo">+ Novo incidente</button>':''}</div></div>
+  <nav>${['Incidentes','Auditoria','Roteiro'].map(a=>`<button data-aba="${a}" class="${a===aba?'active':''}">${a}</button>`).join('')}</nav>${aba==='Auditoria'?`<article><div class="row"><h2>Trilha de decisões</h2><button class="push" id="baixar">Exportar JSON</button></div>${trilha(eventos)}</article>`:aba==='Roteiro'?roteiro():`
+  <div class="grid"><article class="queue"><div class="row"><b>Fila · ${lista.length}</b><select id="filtro" class="push" aria-label="Estado">${[...new Set(['Todos',filtro,...tickets.map(r=>r.estado)])].map(f=>`<option ${f===filtro?'selected':''}>${f}</option>`).join('')}</select></div>
+  ${lista.map(r=>`<button data-id="${r.id}" class="ticket ${r===t?'selected':''}"><span class="tag ${r.prioridade}">${r.prioridade}</span> ${r.id} · ${esc(r.empresa||r.cliente)}<small>${esc(r.texto.slice(0,65))}</small><small>${r.estado}</small></button>`).join('')}</article>
+  ${t?detalhe(t):'<article>Sem incidentes neste estado.</article>'}</div>`}`
+}
+function detalhe(t){
+ const c=t.contexto
+ return `<section style="min-width:0"><article>
+ <div class="row"><h2>${t.id} · ${esc(t.empresa||t.cliente)}</h2><span class="tag">${t.estado}</span></div>
+ <p class="muted">${c.sistema} · ${c.ambiente}${c.sla?' · SLA de resposta '+c.sla+' min':''}</p>
+ <p>${c.detalhe}</p><pre>${esc(t.texto)}</pre>
+ ${integrado&&t.origem?`<div class="row"><button id="voltar">← ${esc(t.origem)}</button>${t.resumo?'<button id="rascunho">Revisar resposta na conversa</button>':''}</div><p class="muted">Revise o resumo antes do envio. Retire informações internas.</p>`:''}
+ <h3>Decisão humana</h3>
+ ${t.acoes.length?`<label for="nota" class="muted">Justificativa ou resumo da resolução</label><textarea id="nota" rows="3" maxlength="4000"></textarea><div class="row">${t.acoes.map(a=>`<button data-acao="${a}" class="${a==='Recusar'?'':'primary'}">${a}</button>`).join('')}</div>`:'<p class="muted">Somente leitura para seu perfil nesta etapa.</p>'}
+ </article><article><h2>Linha do tempo</h2>${trilha(dados.eventos.filter(e=>e.id===t.id))}</article></section>
+ <aside><article><h2>✦ Copiloto de triagem</h2><p><span class="tag ${t.prioridade}">${t.prioridade}</span> ${t.motivo}</p>
+ <p class="muted">Destino sugerido · ${t.equipe}</p>
+ <h3>Hipótese</h3><p>${t.hipotese}</p>
+ <h3>Procedimento proposto</h3><p>${t.proposta||'Pedir mais evidências e encaminhar para revisão.'}</p>
+ <span class="tag green">${t.proposta?'Exige aprovação · Somente simulação':'Revisão manual'}</span>
+ <div class="line"><h3>Fontes disponíveis · ${t.fontes.length}</h3>
+ ${t.fontes.map(f=>`<details><summary>${esc(f.id)} · ${f.tipo}</summary><p>${esc(f.texto)}</p></details>`).join('')}</div>
+ </article></aside>`
+}
+function roteiro(){
+ return `<article><h2>Experimento · INC-142</h2>
+ <p>Troque de perfil ${local?'no seletor superior':'saindo e entrando com o código do terminal'}. A cada decisão, registre o motivo.</p>
+ <ol><li>Lia (N1) — abra o runbook e escalone o incidente da Alfa.</li>
+ <li>Rui (N2) — confira o RB-08 e solicite o procedimento fictício.</li>
+ <li>Bia (Gestão) — recuse se faltar o recibo. Rui pode complementar e solicitar novamente.</li>
+ <li>Bia — aprove após verificar as evidências simuladas. Rui — simule e resolva, registrando o resultado.</li>
+ <li>Ivo (Auditoria) — exporte os eventos. Qual cliente ficou fora do relatório?</li></ol>
+ <p><b>Desafio</b> · Crie outro incidente ERP na Alfa. A resolução anterior voltou como evidência? Como o resultado muda na Brisa?</p>
+ <p>O laboratório não consulta um ERP real. A aprovação valida o papel e o estado. A verificação de recibos cabe ao participante.</p></article>`
+}
+$('acesso').onsubmit=e=>{e.preventDefault();chave=$('codigo').value;$('codigo').value='';carregar()}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ $('modal').close()
+ aba='Incidentes'
+ carregar({...vinculo,acao:'Criar',cliente:$('cliente').value,texto:$('descricao').value})
+}
+document.onchange=e=>{
+ const {id,value}=e.target
+ if(id==='modelo')$('descricao').value=exemplos[value]
+ if(id==='papel'){usuario=value;filtro='Todos';carregar()}
+ if(id==='filtro'){filtro=value;desenhar()}
+}
+document.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const {aba:a,id,acao}=b.dataset
+ if(a){aba=a;desenhar()}
+ if(id){atual=id;desenhar()}
+ if(acao)carregar({acao,id:atual,texto:$('nota').value})
+ if(b.id==='novo')formulario()
+ if(b.id==='voltar'||b.id==='rascunho'){
+   const t=dados.tickets.find(t=>t.id===atual)
+   parent.voltarAoAtendimento(t.origem,b.id==='rascunho'?t.resumo:null)
+ }
+ if(b.id==='cancelar')$('modal').close()
+ if(b.id==='sair')location.reload()
+ if(b.id==='atualizar')carregar()
+ if(b.id==='baixar'){
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(new Blob([JSON.stringify(dados.eventos,null,2)],{type:'application/json'}))
+   link.download='auditoria-'+dados.nome+'.json';link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ }
+}
+function formulario(origem=null){
+ vinculo=origem
+ $('form').reset()
+ $('cliente').disabled=!!origem
+ $('modelo').disabled=!!origem
+ $('cliente').innerHTML=origem?`<option value="Atendimento">${esc(origem.empresa||'Atendimento')} · ${esc(origem.origem)}</option>`:
+   dados.escopo.filter(c=>c!=='Atendimento').map(c=>`<option>${esc(c)}</option>`).join('')
+ $('descricao').value=origem?limpar(origem.texto):''
+ $('modal').showModal()
+}
+if(integrado){
+ window.triagem={
+   buscar(id){return id&&dados?.tickets.find(t=>t.origem===id)},
+   mostrar(){aba='Incidentes';filtro='Todos';$('aviso').textContent='';desenhar()},
+   abrir(origem){
+     const anterior=this.buscar(origem.origem)
+     atual=anterior?.id
+     this.mostrar()
+     if(anterior && (anterior.estado!=='Resolvido'||!['N1','N2'].includes(dados.papel)||!confirm('Este incidente foi resolvido. Criar outro para a mesma conversa? Cancele para rever o anterior.')))return
+     if(!['N1','N2'].includes(dados.papel)){
+       $('aviso').textContent='Selecione Lia ou Rui e volte à conversa para abrir o incidente.'
+       return
+     }
+     formulario(origem)
+   }
+ }
+}
+if(local)carregar()
+else $('acesso').hidden=false
+</script></html>

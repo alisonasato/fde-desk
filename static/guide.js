@@ -40,6 +40,7 @@ scenarios.addEventListener('beforetoggle',e=>{
 });
 for(const b of options)b.onclick=()=>{
   scenarios.hidePopover();
+  if(document.body.classList.contains('focused'))agent.contentWindow.navegar('desk');
   const id=b.dataset.id;
   select(id);
   for(const frame of [customer,agent])frame.contentWindow.postMessage({openTicket:id},location.origin);
@@ -50,6 +51,7 @@ $('#reset').onclick=()=>$('#confirm').showModal();
 $('#confirm').onclose=()=>{
   if($('#confirm').returnValue!=='ok')return;
   localStorage.removeItem(KEY);
+  localStorage.removeItem('fde-desk:incidentes:v1');
   sessionStorage.removeItem(KEY+':active-conversation');
   location.replace('./');
 };
@@ -67,3 +69,18 @@ try{
   const known=options.some(b=>b.dataset.id===requested)||JSON.parse(localStorage.getItem(KEY)||'{}').tickets?.some(t=>t.ticket_id===requested);
   customer.src='cliente.html'+select(known?requested:fallback);
 }catch{$('#unsupported').hidden=false;}
+
+const central=$('#central');
+window.areaAtendente=id=>{
+  const focado=id==='incidents';
+  document.body.classList.toggle('focused',focado);
+  central.textContent=focado?'← Conversas':'Incidentes';
+  central.setAttribute('aria-pressed',focado);
+};
+agent.addEventListener('load',()=>{
+  central.disabled=!agent.contentWindow.navegar;
+});
+central.onclick=()=>{
+  side('agent');
+  agent.contentWindow.navegar(document.body.classList.contains('focused')?'desk':'incidents');
+};
