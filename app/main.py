@@ -1,5 +1,7 @@
 import os
 import secrets
+from threading import Lock
+from time import monotonic
 from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Security
@@ -18,10 +20,17 @@ engine = Engine()
 token_header = APIKeyHeader(name="X-App-Token", auto_error=False)
 
 
+sessions: dict[str, float] = {}
+session_lock = Lock()
+SESSION_SECONDS = 8 * 3600
+
+
 def authorize(token: str | None = Security(token_header)):
     expected = os.getenv("APP_TOKEN", "")
     if expected and not secrets.compare_digest(expected.encode(), (token or "").encode()):
-        raise HTTPException(401, "Informe o token local da aplicação.")
+        with session_lock:
+            if sessions.get(token, 0) <= monotonic():
+                raise HTTPException(401, "Informe o token local da aplicação.")
 
 
 @asynccontextmanager
@@ -39,6 +48,27 @@ app = FastAPI(
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 secured = [Depends(authorize)]
+
+
+@app.post("/v1/session")
+def sign_in(token: str | None = Security(token_header)):
+    expected = os.getenv("APP_TOKEN", "")
+    if not expected or not secrets.compare_digest(expected.encode(), (token or "").encode()):
+        raise HTTPException(401, "Código de acesso inválido.")
+    key = secrets.token_urlsafe(32)
+    with session_lock:
+        now = monotonic()
+        for old in [k for k, expiry in sessions.items() if expiry <= now]:
+            del sessions[old]
+        sessions[key] = now + SESSION_SECONDS
+    return {"session": key}
+
+
+@app.post("/v1/session/logout")
+def sign_out(token: str | None = Security(token_header)):
+    with session_lock:
+        sessions.pop(token, None)
+    return {"ok": True}
 
 
 @app.middleware("http")

@@ -4,6 +4,18 @@
 
 Quando um cliente pergunta “Qual campo eu preciso corrigir?”, o código do erro pode estar várias mensagens atrás. O FDE Desk recupera esse contexto, busca uma orientação no manual e mostra ao atendente uma sugestão com a fonte. O atendente revisa a mensagem e decide o que enviar.
 
+## V2 · Indicadores e fila
+
+Na tela do atendente, selecione **Indicadores** na barra de navegação. Os cartões abrem a fila filtrada. **Sem resposta** inclui conversas abertas cuja última mensagem pública veio do cliente. **Não lidas** pode incluir parte dessas mesmas conversas. A lista de espera mostra primeiro a mensagem mais antiga. Os números refletem a fila atual, sem recorte por dia.
+
+Em **Conversas**, combine a busca por nome, empresa, identificador ou última mensagem com um filtro e ordene por data ou nome. A busca ignora acentos.
+
+### Acesso opcional no Docker
+
+Defina `APP_TOKEN` no arquivo local `.env` com um valor aleatório longo e exclusivo e execute `docker compose up -d --build --wait`. Digite esse código na tela de entrada. Use **Sair** para revogar a sessão do atendente. A sessão fica em memória, expira após oito horas e precisa ser renovada ao recarregar a página. Reiniciar a API invalida as sessões.
+
+Este modo usa um código compartilhado e um único processo da API. O simulador de cliente e os clientes de API continuam aceitando o código diretamente. Não há contas individuais ou perfis de permissão. Sem `APP_TOKEN`, o acesso local fica aberto. A demonstração estática sempre usa dados fictícios e dispensa login.
+
 ## Experimente no navegador
 
 1. Na conversa do Rafael, selecione **Qual campo eu preciso corrigir?** e envie a mensagem.
